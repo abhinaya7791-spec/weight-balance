@@ -1,63 +1,85 @@
+@'
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Weight Balance - 2D Puzzle Game</title>
+    <meta name="theme-color" content="#101827">
+    <meta name="description" content="Weight Balance - An original physics-based puzzle adventure.">
+    <title>Weight Balance | Puzzle Adventure</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
+    <div class="app-shell">
 
-    <div class="game-container">
-        <header>
-            <div>
-                <h1>⚖ WEIGHT BALANCE</h1>
-                <p>Move the weights. Balance the scale!</p>
+        <header class="topbar">
+            <a class="brand" href="#">
+                <span class="brand-icon">⚖</span>
+                <span>WEIGHT<span class="brand-highlight"> BALANCE</span></span>
+            </a>
+
+            <div class="topbar-right">
+                <span class="status-dot"></span>
+                <span class="status-text">PUZZLE ADVENTURE</span>
             </div>
-            <button id="restartBtn">↻ Restart</button>
         </header>
 
-        <div class="hud">
-            <div class="hud-box">
-                <span>LEVEL</span>
-                <strong id="level">1</strong>
-            </div>
-            <div class="hud-box">
-                <span>SCORE</span>
-                <strong id="score">0</strong>
-            </div>
-            <div class="hud-box">
-                <span>TIME</span>
-                <strong id="timer">90</strong>
-            </div>
-            <div class="hud-box">
-                <span>TARGET</span>
-                <strong id="target">5 / 5</strong>
-            </div>
-        </div>
+        <main class="main-content">
+            <section class="welcome-section">
+                <span class="eyebrow">THE ART OF EQUILIBRIUM</span>
+                <h1>Find Your <span>Balance.</span></h1>
+                <p>Think carefully. Move wisely. Master the balance.</p>
+            </section>
 
-        <div class="canvas-container">
-            <canvas id="gameCanvas" width="900" height="560"></canvas>
-            <div id="message" class="message">
-                <h2>⚖ Weight Balance</h2>
-                <p>Drag the weights onto the platforms.</p>
-                <button id="startBtn">START GAME</button>
-            </div>
-        </div>
+            <section class="game-panel">
+                <div class="panel-header">
+                    <div>
+                        <span class="level-label">YOUR ADVENTURE</span>
+                        <h2>Balance Chamber</h2>
+                    </div>
+                    <span class="level-badge">LEVEL 01</span>
+                </div>
 
-        <div class="instructions">
-            <h3>🎮 How to Play</h3>
-            <p>1. Drag weights from the bottom tray.</p>
-            <p>2. Place them on the left or right platform.</p>
-            <p>3. Make both sides reach the target weight.</p>
-            <p>4. In Level 2, avoid the moving hazard!</p>
-        </div>
+                <div class="canvas-wrapper">
+                    <canvas id="gameCanvas" width="1000" height="560">
+                        Canvas is not supported by your browser.
+                    </canvas>
+                    <div id="loading-screen">PREPARING YOUR PUZZLE...</div>
+                </div>
 
-        <footer>
-            <p>G0013 | WEIGHT BALANCE | 2D PUZZLE GAME</p>
+                <div class="game-footer">
+                    <span>OBJECTIVE: ACHIEVE PERFECT EQUILIBRIUM</span>
+                    <span>G0013 · WEIGHT BALANCE</span>
+                </div>
+            </section>
+
+            <section class="feature-strip">
+                <article class="feature-card">
+                    <span>01</span>
+                    <h3>Observe</h3>
+                    <p>Study the weight distribution.</p>
+                </article>
+                <article class="feature-card">
+                    <span>02</span>
+                    <h3>Strategize</h3>
+                    <p>Choose the right object placement.</p>
+                </article>
+                <article class="feature-card">
+                    <span>03</span>
+                    <h3>Balance</h3>
+                    <p>Find the perfect equilibrium.</p>
+                </article>
+            </section>
+        </main>
+
+        <footer class="site-footer">
+            <span>WEIGHT BALANCE</span>
+            <span>BUILT FOR CURIOUS MINDS</span>
         </footer>
+
     </div>
 
     <script src="script.js"></script>
 </body>
 </html>
+'@ | Set-Content index.html
