@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weight Balance - 2D Puzzle Game</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="game-container">
+        <header>
+            <div>
+                <h1>⚖ WEIGHT BALANCE</h1>
+                <p>Move the weights. Balance the scale!</p>
+            </div>
+            <button id="restartBtn">↻ Restart</button>
+        </header>
+
+        <div class="hud">
+            <div class="hud-box">
+                <span>LEVEL</span>
+                <strong id="level">1</strong>
+            </div>
+            <div class="hud-box">
+                <span>SCORE</span>
+                <strong id="score">0</strong>
+            </div>
+            <div class="hud-box">
+                <span>TIME</span>
+                <strong id="timer">90</strong>
+            </div>
+            <div class="hud-box">
+                <span>TARGET</span>
+                <strong id="target">5 / 5</strong>
+            </div>
+        </div>
+
+        <div class="canvas-container">
+            <canvas id="gameCanvas" width="900" height="560"></canvas>
+            <div id="message" class="message">
+                <h2>⚖ Weight Balance</h2>
+                <p>Drag the weights onto the platforms.</p>
+                <button id="startBtn">START GAME</button>
+            </div>
+        </div>
+
+        <div class="instructions">
+            <h3>🎮 How to Play</h3>
+            <p>1. Drag weights from the bottom tray.</p>
+            <p>2. Place them on the left or right platform.</p>
+            <p>3. Make both sides reach the target weight.</p>
+            <p>4. In Level 2, avoid the moving hazard!</p>
+        </div>
+
+        <footer>
+            <p>G0013 | WEIGHT BALANCE | 2D PUZZLE GAME</p>
+        </footer>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

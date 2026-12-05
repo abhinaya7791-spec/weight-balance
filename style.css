@@ -1,0 +1,184 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, #100c28, #21164b, #111b3d);
+    color: white;
+    min-height: 100vh;
+    padding: 25px 15px;
+}
+
+.game-container {
+    max-width: 1000px;
+    margin: auto;
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
+header h1 {
+    color: #c4a5ff;
+    font-size: 30px;
+    letter-spacing: 2px;
+}
+
+header p {
+    color: #b9b5d0;
+    margin-top: 8px;
+}
+
+button {
+    border: none;
+    cursor: pointer;
+    border-radius: 10px;
+    padding: 12px 22px;
+    font-weight: bold;
+    background: #9b72ff;
+    color: white;
+    transition: 0.2s;
+}
+
+button:hover {
+    background: #7546e8;
+    transform: translateY(-2px);
+}
+
+.hud {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.hud-box {
+    background: #211b43;
+    border: 1px solid #55428b;
+    border-radius: 12px;
+    padding: 15px;
+    text-align: center;
+}
+
+.hud-box span {
+    display: block;
+    color: #aaa1ca;
+    font-size: 12px;
+    margin-bottom: 8px;
+}
+
+.hud-box strong {
+    color: #d4bdff;
+    font-size: 25px;
+}
+
+.canvas-container {
+    position: relative;
+    width: 100%;
+    border: 2px solid #604b9b;
+    border-radius: 15px;
+    overflow: hidden;
+    background: #151332;
+}
+
+canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    cursor: grab;
+    touch-action: none;
+}
+
+canvas:active {
+    cursor: grabbing;
+}
+
+.message {
+    position: absolute;
+    inset: 0;
+    background: rgba(13, 10, 35, 0.94);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    text-align: center;
+    padding: 20px;
+}
+
+.message h2 {
+    color: #c5a7ff;
+    font-size: 32px;
+    margin-bottom: 15px;
+}
+
+.message p {
+    color: #d0c9e9;
+    margin-bottom: 25px;
+}
+
+.message button {
+    font-size: 16px;
+    padding: 15px 30px;
+}
+
+.message.hidden {
+    display: none;
+}
+
+.instructions {
+    background: #211b43;
+    border: 1px solid #55428b;
+    border-radius: 12px;
+    padding: 20px;
+    margin-top: 20px;
+    line-height: 1.9;
+}
+
+.instructions h3 {
+    color: #c5a7ff;
+    margin-bottom: 10px;
+}
+
+.instructions p {
+    color: #c7c2dc;
+}
+
+footer {
+    text-align: center;
+    color: #9388b8;
+    font-size: 12px;
+    padding: 25px 0 5px;
+}
+
+@media(max-width: 600px) {
+    header h1 {
+        font-size: 21px;
+    }
+
+    header {
+        align-items: flex-start;
+    }
+
+    .hud {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .hud-box {
+        padding: 10px;
+    }
+
+    .hud-box strong {
+        font-size: 20px;
+    }
+
+    .instructions {
+        font-size: 13px;
+    }
+}
