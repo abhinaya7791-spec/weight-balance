@@ -21,6 +21,18 @@ const game = {
   elapsed: 0
 };
 
+const levelOne = {
+  title: "THE FIRST BALANCE",
+  objective: "Balance both platforms equally",
+  steps: [
+    "STEP 1: Drag weight objects onto either platform.",
+    "STEP 2: Make both platform weights equal and hold steady."
+  ],
+  currentStep: 0,
+  completed: false,
+  targetWeight: 0
+};
+
 const scale = {
   centerX: WIDTH / 2,
   centerY: HEIGHT - 202,
@@ -41,8 +53,7 @@ const environment = {
     y: Math.random() * HEIGHT,
     size: Math.random() * 1.8 + 0.4,
     speed: Math.random() * 8 + 3
-  })),
-  particles: []
+  }))
 };
 
 const objectTypes = {
@@ -55,7 +66,7 @@ const objectTypes = {
 let weightObjects = [];
 let nextObjectId = 1;
 let selectedObject = null;
-let pointer = { x: 0, y: 0, down: false };
+let pointerDown = false;
 let dragOffset = { x: 0, y: 0 };
 
 const platforms = [
@@ -64,31 +75,18 @@ const platforms = [
     label: "LEFT",
     capacity: 5,
     objectIds: [],
-    centerX: scale.centerX - scale.beamLength / 2,
-    centerY: scale.centerY + scale.ropeLength + 14,
-    width: scale.platformWidth,
-    height: scale.platformHeight
+    width: 112,
+    height: 13
   },
   {
     id: "right",
     label: "RIGHT",
     capacity: 5,
     objectIds: [],
-    centerX: scale.centerX + scale.beamLength / 2,
-    centerY: scale.centerY + scale.ropeLength + 14,
-    width: scale.platformWidth,
-    height: scale.platformHeight
+    width: 112,
+    height: 13
   }
 ];
-
-const weightSystem = {
-  leftWeight: 0,
-  rightWeight: 0,
-  totalWeight: 0,
-  difference: 0,
-  balancePercentage: 0,
-  isBalanced: false
-};
 
 const balanceSettings = {
   tolerance: 0,
@@ -99,12 +97,36 @@ const balanceSettings = {
   indicator: "UNBALANCED"
 };
 
+const weightSystem = {
+  leftWeight: 0,
+  rightWeight: 0,
+  difference: 0,
+  totalWeight: 0,
+  balancePercentage: 0
+};
+
 const collisionSettings = {
-  enabled: true,
   activePairs: new Set()
 };
 
-/* OBJECT CREATION */
+/* LEVEL 1 SETUP */
+
+function setupLevelOne() {
+  levelOne.currentStep = 0;
+  levelOne.completed = false;
+  levelOne.targetWeight = 0;
+
+  game.level = 1;
+  game.score = 0;
+  game.timeRemaining = 120;
+  game.elapsed = 0;
+
+  balanceSettings.stableTime = 0;
+  balanceSettings.hasBalanced = false;
+
+  createInitialObjects();
+  resetPlatforms();
+}
 
 function createWeightObject(type, x, y) {
   const config = objectTypes[type];
@@ -123,9 +145,8 @@ function createWeightObject(type, x, y) {
     targetY: y,
     location: "tray",
     platformId: null,
-    animationSpeed: 11,
-    bounce: 0,
-    dragging: false
+    dragging: false,
+    animationSpeed: 11
   };
 
   weightObjects.push(object);
@@ -137,8 +158,8 @@ function createInitialObjects() {
   nextObjectId = 1;
 
   const types = [
-    "light", "medium", "heavy", "light",
-    "extraHeavy", "medium", "heavy"
+    "light", "medium", "heavy",
+    "light", "extraHeavy", "medium", "heavy"
   ];
 
   types.forEach((type, index) => {
@@ -149,12 +170,6 @@ function createInitialObjects() {
 function getObjectById(id) {
   return weightObjects.find(object => object.id === id);
 }
-
-function getTotalWeight() {
-  return weightObjects.reduce((total, object) => total + object.weight, 0);
-}
-
-/* PLATFORM SYSTEM */
 
 function resetPlatforms() {
   platforms.forEach(platform => {
@@ -169,30 +184,6 @@ function resetPlatforms() {
   });
 }
 
-function getPlatformWeight(platformId) {
-  const platform = platforms.find(item => item.id === platformId);
-  if (!platform) return 0;
-
-  return platform.objectIds.reduce((total, id) => {
-    const object = getObjectById(id);
-    return total + (object ? object.weight : 0);
-  }, 0);
-}
-
-function getPlatformObjectCount(platformId) {
-  const platform = platforms.find(item => item.id === platformId);
-  return platform ? platform.objectIds.length : 0;
-}
-
-function removeFromCurrentPlatform(object) {
-  if (!object.platformId) return;
-
-  const previous = platforms.find(item => item.id === object.platformId);
-  if (previous) {
-    previous.objectIds = previous.objectIds.filter(id => id !== object.id);
-  }
-}
-
 function getPlatformScreenPosition(platform) {
   const side = platform.id === "left" ? -1 : 1;
   const angle = scale.beamAngle;
@@ -204,97 +195,19 @@ function getPlatformScreenPosition(platform) {
   };
 }
 
-/* PHASE 14: MOVEMENT ANIMATION */
-
-function animateObjectTo(object, x, y) {
-  if (!object || object.dragging) return;
-
-  object.targetX = x;
-  object.targetY = y;
-  object.bounce = 1;
-}
-
-function arrangePlatformObjects(platform) {
-  const position = getPlatformScreenPosition(platform);
-  const ids = platform.objectIds;
-
-  ids.forEach((id, index) => {
-    const object = getObjectById(id);
-    if (!object) return;
-
-    const spacing = object.radius * 1.8;
-    const totalWidth = ids.reduce((sum, objectId) => {
-      const item = getObjectById(objectId);
-      return sum + (item ? item.radius * 1.8 : 0);
-    }, 0);
-
-    let offset = -totalWidth / 2 + object.radius * 0.9;
-
-    for (let i = 0; i < index; i++) {
-      const previous = getObjectById(ids[i]);
-      if (previous) offset += previous.radius * 1.8;
-    }
-
-    animateObjectTo(
-      object,
-      position.x + offset,
-      position.y - object.radius - 9
-    );
-  });
-}
-
-function arrangeAllPlatforms() {
-  platforms.forEach(arrangePlatformObjects);
-}
-
-function placeObjectOnPlatform(objectId, platformId) {
-  const object = getObjectById(objectId);
+function getPlatformWeight(platformId) {
   const platform = platforms.find(item => item.id === platformId);
+  if (!platform) return 0;
 
-  if (!object || !platform) {
-    return { success: false, message: "Invalid object or platform" };
-  }
-
-  if (platform.objectIds.includes(object.id)) {
-    return { success: false, message: "Object already placed" };
-  }
-
-  if (platform.objectIds.length >= platform.capacity) {
-    return { success: false, message: "Platform is full" };
-  }
-
-  removeFromCurrentPlatform(object);
-
-  platform.objectIds.push(object.id);
-  object.location = "platform";
-  object.platformId = platform.id;
-  object.dragging = false;
-
-  arrangePlatformObjects(platform);
-  return { success: true, message: "Object placed" };
+  return platform.objectIds.reduce((total, id) => {
+    const object = getObjectById(id);
+    return total + (object ? object.weight : 0);
+  }, 0);
 }
 
-function returnObjectToTray(objectId) {
-  const object = getObjectById(objectId);
-  if (!object) return false;
-
-  removeFromCurrentPlatform(object);
-
-  object.location = "tray";
-  object.platformId = null;
-  object.dragging = false;
-
-  const trayObjects = weightObjects.filter(item =>
-    item.location === "tray" && item.id !== object.id
-  );
-
-  const index = trayObjects.length;
-  animateObjectTo(object, 160 + index * 110, HEIGHT - 65);
-
-  return true;
+function getTotalWeight() {
+  return weightObjects.reduce((total, object) => total + object.weight, 0);
 }
-
-/* WEIGHT CALCULATION */
 
 function calculateAllWeights() {
   weightSystem.leftWeight = getPlatformWeight("left");
@@ -312,13 +225,10 @@ function calculateAllWeights() {
     1
   );
 
-  weightSystem.balancePercentage =
-    Math.max(0, 100 - (weightSystem.difference / maximum) * 100);
-
-  weightSystem.isBalanced =
-    weightSystem.difference <= balanceSettings.tolerance &&
-    weightSystem.leftWeight > 0 &&
-    weightSystem.rightWeight > 0;
+  weightSystem.balancePercentage = Math.max(
+    0,
+    100 - (weightSystem.difference / maximum) * 100
+  );
 
   return weightSystem;
 }
@@ -331,23 +241,167 @@ function detectBalance() {
     right: weightSystem.rightWeight,
     difference: weightSystem.difference,
     percentage: weightSystem.balancePercentage,
-    balanced: weightSystem.isBalanced
+    balanced:
+      weightSystem.difference <= balanceSettings.tolerance &&
+      weightSystem.leftWeight > 0 &&
+      weightSystem.rightWeight > 0
   };
 }
+
+/* PLATFORM OBJECT ARRANGEMENT */
+
+function animateObjectTo(object, x, y) {
+  if (!object || object.dragging) return;
+
+  object.targetX = x;
+  object.targetY = y;
+}
+
+function arrangePlatformObjects(platform) {
+  const position = getPlatformScreenPosition(platform);
+  const ids = platform.objectIds;
+
+  let totalWidth = 0;
+
+  ids.forEach(id => {
+    const object = getObjectById(id);
+    if (object) totalWidth += object.radius * 1.8;
+  });
+
+  let offset = -totalWidth / 2;
+
+  ids.forEach(id => {
+    const object = getObjectById(id);
+    if (!object) return;
+
+    offset += object.radius * 0.9;
+
+    animateObjectTo(
+      object,
+      position.x + offset,
+      position.y - object.radius - 9
+    );
+
+    offset += object.radius * 0.9;
+  });
+}
+
+function arrangeAllPlatforms() {
+  platforms.forEach(arrangePlatformObjects);
+}
+
+function removeFromCurrentPlatform(object) {
+  if (!object.platformId) return;
+
+  const previous = platforms.find(
+    item => item.id === object.platformId
+  );
+
+  if (previous) {
+    previous.objectIds = previous.objectIds.filter(
+      id => id !== object.id
+    );
+  }
+}
+
+function placeObjectOnPlatform(objectId, platformId) {
+  const object = getObjectById(objectId);
+  const platform = platforms.find(item => item.id === platformId);
+
+  if (!object || !platform) {
+    return { success: false, message: "Invalid target" };
+  }
+
+  if (platform.objectIds.includes(object.id)) {
+    return { success: false, message: "Already placed" };
+  }
+
+  if (platform.objectIds.length >= platform.capacity) {
+    return { success: false, message: "Platform is full" };
+  }
+
+  removeFromCurrentPlatform(object);
+
+  platform.objectIds.push(object.id);
+  object.location = "platform";
+  object.platformId = platform.id;
+  object.dragging = false;
+
+  arrangePlatformObjects(platform);
+  updateLevelProgress();
+
+  return { success: true, message: "Placed successfully" };
+}
+
+function returnObjectToTray(objectId) {
+  const object = getObjectById(objectId);
+  if (!object) return false;
+
+  removeFromCurrentPlatform(object);
+
+  object.location = "tray";
+  object.platformId = null;
+  object.dragging = false;
+
+  const trayObjects = weightObjects.filter(item =>
+    item.location === "tray" && item.id !== object.id
+  );
+
+  animateObjectTo(
+    object,
+    160 + trayObjects.length * 110,
+    HEIGHT - 65
+  );
+
+  updateLevelProgress();
+  return true;
+}
+
+/* LEVEL PROGRESS */
+
+function updateLevelProgress() {
+  calculateAllWeights();
+
+  const placedCount = platforms.reduce(
+    (total, platform) => total + platform.objectIds.length,
+    0
+  );
+
+  if (placedCount > 0) {
+    levelOne.currentStep = 1;
+  } else {
+    levelOne.currentStep = 0;
+  }
+
+  levelOne.targetWeight = Math.max(
+    weightSystem.leftWeight,
+    weightSystem.rightWeight
+  );
+}
+
+/* BALANCE DETECTION */
 
 function updateBalanceDetection(deltaTime) {
   const result = detectBalance();
 
   balanceSettings.isBalanced = result.balanced;
-  balanceSettings.indicator = result.balanced ? "BALANCED" : "UNBALANCED";
+  balanceSettings.indicator = result.balanced
+    ? "BALANCED"
+    : "UNBALANCED";
 
   if (game.state !== GameState.PLAYING) return;
 
   if (result.balanced) {
     balanceSettings.stableTime += deltaTime;
 
-    if (balanceSettings.stableTime >= balanceSettings.requiredStableTime) {
+    if (
+      balanceSettings.stableTime >=
+      balanceSettings.requiredStableTime
+    ) {
       balanceSettings.hasBalanced = true;
+      levelOne.completed = true;
+      game.score = 100;
+      game.state = GameState.WON;
     }
   } else {
     balanceSettings.stableTime = 0;
@@ -359,17 +413,17 @@ function updateBalanceDetection(deltaTime) {
 function resolveObjectCollisions() {
   collisionSettings.activePairs.clear();
 
-  const visible = weightObjects.filter(object =>
+  const objects = weightObjects.filter(object =>
     object.location === "platform" && !object.dragging
   );
 
-  for (let i = 0; i < visible.length; i++) {
-    for (let j = i + 1; j < visible.length; j++) {
-      const a = visible[i];
-      const b = visible[j];
+  for (let i = 0; i < objects.length; i++) {
+    for (let j = i + 1; j < objects.length; j++) {
+      const a = objects[i];
+      const b = objects[j];
 
-      const distance = Math.hypot(a.x - b.x, a.y - b.y);
-      if (distance < a.radius + b.radius - 3) {
+      if (Math.hypot(a.x - b.x, a.y - b.y) <
+          a.radius + b.radius - 3) {
         collisionSettings.activePairs.add(a.id);
         collisionSettings.activePairs.add(b.id);
       }
@@ -377,7 +431,7 @@ function resolveObjectCollisions() {
   }
 }
 
-/* DRAWING */
+/* LEVEL 1 VISUALS */
 
 function drawBackground() {
   const gradient = ctx.createLinearGradient(0, 0, 0, HEIGHT);
@@ -388,7 +442,9 @@ function drawBackground() {
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
   environment.stars.forEach(star => {
-    ctx.globalAlpha = 0.35 + Math.sin(environment.time * 2 + star.x) * 0.2;
+    ctx.globalAlpha =
+      0.35 + Math.sin(environment.time * 2 + star.x) * 0.2;
+
     ctx.fillStyle = "#dce7ff";
     ctx.beginPath();
     ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
@@ -396,24 +452,10 @@ function drawBackground() {
   });
 
   ctx.globalAlpha = 1;
-
-  const glow = ctx.createRadialGradient(
-    WIDTH / 2, HEIGHT / 2, 20,
-    WIDTH / 2, HEIGHT / 2, 430
-  );
-  glow.addColorStop(0, "rgba(47, 75, 125, 0.20)");
-  glow.addColorStop(1, "rgba(10, 15, 30, 0)");
-
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, WIDTH, HEIGHT);
 }
 
 function drawFloor() {
-  const gradient = ctx.createLinearGradient(0, HEIGHT - 90, 0, HEIGHT);
-  gradient.addColorStop(0, "#17243a");
-  gradient.addColorStop(1, "#0b1220");
-
-  ctx.fillStyle = gradient;
+  ctx.fillStyle = "#142139";
   ctx.fillRect(0, HEIGHT - 90, WIDTH, 90);
 
   ctx.strokeStyle = "rgba(246, 200, 95, 0.15)";
@@ -423,14 +465,12 @@ function drawFloor() {
   ctx.stroke();
 }
 
-function drawMetalBeam() {
+function drawScale() {
   ctx.save();
   ctx.translate(scale.centerX, scale.centerY);
   ctx.rotate(scale.beamAngle);
 
-  const gradient = ctx.createLinearGradient(
-    0, -8, 0, 8
-  );
+  const gradient = ctx.createLinearGradient(0, -8, 0, 8);
   gradient.addColorStop(0, "#fff0bd");
   gradient.addColorStop(0.5, "#c49a43");
   gradient.addColorStop(1, "#76531e");
@@ -440,49 +480,50 @@ function drawMetalBeam() {
   ctx.shadowBlur = 14;
   ctx.fillRect(-scale.beamLength / 2, -5, scale.beamLength, 10);
   ctx.restore();
-}
 
-function drawHangingPlatform(platform) {
-  const position = getPlatformScreenPosition(platform);
+  platforms.forEach(platform => {
+    const position = getPlatformScreenPosition(platform);
 
-  ctx.save();
-  ctx.strokeStyle = "#b88d3b";
-  ctx.lineWidth = 3;
+    ctx.strokeStyle = "#b88d3b";
+    ctx.lineWidth = 3;
 
-  ctx.beginPath();
-  ctx.moveTo(position.x - 34, position.y - 68);
-  ctx.lineTo(position.x - 34, position.y);
-  ctx.moveTo(position.x + 34, position.y - 68);
-  ctx.lineTo(position.x + 34, position.y);
-  ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(position.x - 34, position.y - 68);
+    ctx.lineTo(position.x - 34, position.y);
+    ctx.moveTo(position.x + 34, position.y - 68);
+    ctx.lineTo(position.x + 34, position.y);
+    ctx.stroke();
 
-  const gradient = ctx.createLinearGradient(
-    0, position.y, 0, position.y + 18
-  );
-  gradient.addColorStop(0, "#f2ca70");
-  gradient.addColorStop(1, "#8c6426");
+    const trayGradient = ctx.createLinearGradient(
+      0, position.y, 0, position.y + 18
+    );
+    trayGradient.addColorStop(0, "#f2ca70");
+    trayGradient.addColorStop(1, "#8c6426");
 
-  ctx.fillStyle = gradient;
-  ctx.beginPath();
-  ctx.roundRect(
-    position.x - platform.width / 2,
-    position.y,
-    platform.width,
-    platform.height,
-    6
-  );
-  ctx.fill();
+    ctx.fillStyle = trayGradient;
+    ctx.beginPath();
+    ctx.roundRect(
+      position.x - platform.width / 2,
+      position.y,
+      platform.width,
+      platform.height,
+      6
+    );
+    ctx.fill();
 
-  ctx.restore();
-}
-
-function drawPivot() {
-  ctx.save();
+    ctx.fillStyle = "#f6d58c";
+    ctx.font = "bold 12px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText(
+      `${platform.label}  ${getPlatformWeight(platform.id)} kg`,
+      position.x,
+      position.y + 34
+    );
+  });
 
   ctx.fillStyle = "#c49a43";
   ctx.shadowColor = "#f6c85f";
   ctx.shadowBlur = 18;
-
   ctx.beginPath();
   ctx.arc(
     scale.centerX,
@@ -493,31 +534,24 @@ function drawPivot() {
   );
   ctx.fill();
 
+  ctx.shadowBlur = 0;
   ctx.fillStyle = "#263247";
   ctx.beginPath();
   ctx.arc(scale.centerX, scale.centerY, 7, 0, Math.PI * 2);
   ctx.fill();
-
-  ctx.restore();
-}
-
-function drawScale() {
-  drawMetalBeam();
-  platforms.forEach(drawHangingPlatform);
-  drawPivot();
 }
 
 function drawWeightObject(object) {
   ctx.save();
 
-  const isSelected = selectedObject === object;
-  const isColliding = collisionSettings.activePairs.has(object.id);
+  const selected = selectedObject === object;
+  const collision = collisionSettings.activePairs.has(object.id);
 
-  ctx.shadowColor = isColliding
+  ctx.shadowColor = collision
     ? "#ff5266"
-    : isSelected ? "#ffffff" : object.color;
+    : selected ? "#ffffff" : object.color;
 
-  ctx.shadowBlur = isSelected ? 24 : 12;
+  ctx.shadowBlur = selected ? 24 : 12;
 
   const gradient = ctx.createRadialGradient(
     object.x - object.radius * 0.35,
@@ -537,7 +571,7 @@ function drawWeightObject(object) {
   ctx.arc(object.x, object.y, object.radius, 0, Math.PI * 2);
   ctx.fill();
 
-  if (isColliding) {
+  if (collision) {
     ctx.strokeStyle = "#ff5266";
     ctx.lineWidth = 3;
     ctx.stroke();
@@ -553,30 +587,9 @@ function drawWeightObject(object) {
   ctx.restore();
 }
 
-function drawObjects() {
-  weightObjects.forEach(drawWeightObject);
-}
-
-function drawPlatformLabels() {
-  platforms.forEach(platform => {
-    const position = getPlatformScreenPosition(platform);
-    const weight = getPlatformWeight(platform.id);
-
-    ctx.fillStyle = "#f6d58c";
-    ctx.font = "bold 12px Arial";
-    ctx.textAlign = "center";
-    ctx.fillText(
-      `${platform.label}  ${weight} kg`,
-      position.x,
-      position.y + 34
-    );
-  });
-}
-
 function drawWeightPanel() {
   calculateAllWeights();
 
-  ctx.save();
   ctx.fillStyle = "rgba(9, 16, 30, 0.78)";
   ctx.strokeStyle = "rgba(246, 200, 95, 0.35)";
   ctx.lineWidth = 1;
@@ -596,51 +609,81 @@ function drawWeightPanel() {
   ctx.fillText(`Left: ${weightSystem.leftWeight} kg`, 38, 70);
   ctx.fillText(`Right: ${weightSystem.rightWeight} kg`, 38, 91);
   ctx.fillText(`Difference: ${weightSystem.difference} kg`, 38, 112);
+}
+
+function drawLevelOnePanel() {
+  ctx.save();
+
+  ctx.fillStyle = "rgba(9, 16, 30, 0.82)";
+  ctx.strokeStyle = "rgba(246, 200, 95, 0.45)";
+
+  ctx.beginPath();
+  ctx.roundRect(WIDTH - 300, 95, 278, 112, 12);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#f6d58c";
+  ctx.font = "bold 14px Arial";
+  ctx.fillText(levelOne.title, WIDTH - 282, 120);
+
+  ctx.fillStyle = "#e8edf7";
+  ctx.font = "12px Arial";
+  ctx.fillText(levelOne.objective, WIDTH - 282, 145);
+
+  ctx.fillStyle = "#55d6be";
+  ctx.font = "11px Arial";
+  ctx.fillText(
+    levelOne.steps[levelOne.currentStep],
+    WIDTH - 282,
+    174,
+    245
+  );
 
   ctx.restore();
 }
 
 function drawBalanceIndicator() {
-  const balanced = balanceSettings.isBalanced;
-
   ctx.save();
+
   ctx.textAlign = "center";
   ctx.font = "bold 16px Arial";
-  ctx.fillStyle = balanced ? "#55d6be" : "#ff8291";
+  ctx.fillStyle = balanceSettings.isBalanced
+    ? "#55d6be"
+    : "#ff8291";
 
   ctx.fillText(
-    balanced ? "● BALANCED" : "● UNBALANCED",
+    balanceSettings.isBalanced
+      ? "● BALANCED"
+      : "● UNBALANCED",
     WIDTH / 2,
     35
   );
-
-  if (balanceSettings.hasBalanced) {
-    ctx.fillStyle = "#f6d58c";
-    ctx.font = "bold 14px Arial";
-    ctx.fillText("BALANCE ACHIEVED!", WIDTH / 2, 58);
-  }
 
   ctx.restore();
 }
 
 function drawStatus() {
   ctx.save();
+
   ctx.fillStyle = "#f6d58c";
   ctx.font = "bold 13px Arial";
   ctx.textAlign = "right";
-  ctx.fillText(`LEVEL ${game.level}`, WIDTH - 25, 30);
+
+  ctx.fillText("LEVEL 1", WIDTH - 25, 30);
   ctx.fillText(`SCORE ${game.score}`, WIDTH - 25, 52);
   ctx.fillText(
     `TIME ${Math.ceil(game.timeRemaining)}s`,
     WIDTH - 25,
     74
   );
+
   ctx.restore();
 
   if (game.state === GameState.PAUSED) {
     drawCenterMessage("PAUSED");
   } else if (game.state === GameState.WON) {
-    drawCenterMessage("LEVEL COMPLETE!");
+    drawCenterMessage("LEVEL 1 COMPLETE!");
   } else if (game.state === GameState.LOST) {
     drawCenterMessage("TIME UP!");
   }
@@ -648,7 +691,8 @@ function drawStatus() {
 
 function drawCenterMessage(message) {
   ctx.save();
-  ctx.fillStyle = "rgba(5, 10, 20, 0.75)";
+
+  ctx.fillStyle = "rgba(5, 10, 20, 0.78)";
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
   ctx.fillStyle = "#f6d58c";
@@ -660,7 +704,7 @@ function drawCenterMessage(message) {
   ctx.restore();
 }
 
-/* ANIMATION UPDATE */
+/* UPDATE */
 
 function updateObjectAnimations(deltaTime) {
   weightObjects.forEach(object => {
@@ -678,10 +722,6 @@ function updateObjectAnimations(deltaTime) {
     if (Math.abs(object.targetY - object.y) < 0.15) {
       object.y = object.targetY;
     }
-
-    if (object.bounce > 0) {
-      object.bounce = Math.max(0, object.bounce - deltaTime * 2.8);
-    }
   });
 }
 
@@ -690,6 +730,7 @@ function updateGame(deltaTime) {
 
   environment.stars.forEach(star => {
     star.y += star.speed * deltaTime;
+
     if (star.y > HEIGHT) {
       star.y = 0;
       star.x = Math.random() * WIDTH;
@@ -708,7 +749,9 @@ function updateGame(deltaTime) {
 
   calculateAllWeights();
 
-  const difference = weightSystem.leftWeight - weightSystem.rightWeight;
+  const difference =
+    weightSystem.leftWeight - weightSystem.rightWeight;
+
   scale.targetAngle = Math.max(
     -scale.maxAngle,
     Math.min(scale.maxAngle, difference * 0.025)
@@ -724,14 +767,14 @@ function updateGame(deltaTime) {
   resolveObjectCollisions();
 }
 
-/* POINTER INTERACTION */
+/* POINTER INPUT */
 
 function getCanvasPointer(event) {
   const rect = canvas.getBoundingClientRect();
 
   return {
-    x: (event.clientX - rect.left) * (WIDTH / rect.width),
-    y: (event.clientY - rect.top) * (HEIGHT / rect.height)
+    x: (event.clientX - rect.left) * WIDTH / rect.width,
+    y: (event.clientY - rect.top) * HEIGHT / rect.height
   };
 }
 
@@ -760,11 +803,11 @@ canvas.addEventListener("pointerdown", event => {
   ) return;
 
   const point = getCanvasPointer(event);
-  pointer = { ...point, down: true };
-
   const object = findObjectAt(point.x, point.y);
+
   if (!object) return;
 
+  pointerDown = true;
   selectedObject = object;
   object.dragging = true;
 
@@ -775,22 +818,20 @@ canvas.addEventListener("pointerdown", event => {
 });
 
 canvas.addEventListener("pointermove", event => {
-  if (!selectedObject || !pointer.down) return;
+  if (!pointerDown || !selectedObject) return;
 
   const point = getCanvasPointer(event);
 
-  pointer.x = point.x;
-  pointer.y = point.y;
-
   selectedObject.x = point.x + dragOffset.x;
   selectedObject.y = point.y + dragOffset.y;
+
   selectedObject.targetX = selectedObject.x;
   selectedObject.targetY = selectedObject.y;
 });
 
 function finishPointerInteraction(event) {
   if (!selectedObject) {
-    pointer.down = false;
+    pointerDown = false;
     return;
   }
 
@@ -799,7 +840,7 @@ function finishPointerInteraction(event) {
 
   object.dragging = false;
   selectedObject = null;
-  pointer.down = false;
+  pointerDown = false;
 
   const platform = findPlatformAt(point.x, point.y);
 
@@ -808,29 +849,26 @@ function finishPointerInteraction(event) {
 
     if (!result.success) {
       if (object.platformId) {
-        const oldPlatform = platforms.find(
+        const previous = platforms.find(
           item => item.id === object.platformId
         );
-        if (oldPlatform) arrangePlatformObjects(oldPlatform);
+        if (previous) arrangePlatformObjects(previous);
       } else {
         returnObjectToTray(object.id);
       }
     }
-  } else if (
-    point.y > HEIGHT - 105 ||
-    point.y < HEIGHT - 130
-  ) {
+  } else if (point.y > HEIGHT - 105) {
     returnObjectToTray(object.id);
   } else if (object.platformId) {
-    const oldPlatform = platforms.find(
+    const previous = platforms.find(
       item => item.id === object.platformId
     );
-    if (oldPlatform) arrangePlatformObjects(oldPlatform);
+    if (previous) arrangePlatformObjects(previous);
   } else {
     returnObjectToTray(object.id);
   }
 
-  calculateAllWeights();
+  updateLevelProgress();
 }
 
 canvas.addEventListener("pointerup", finishPointerInteraction);
@@ -838,14 +876,12 @@ canvas.addEventListener("pointercancel", finishPointerInteraction);
 
 /* GAME CONTROLS */
 
-function setGameState(state) {
-  game.state = state;
-}
-
 function startGame() {
+  if (game.state === GameState.WON || game.state === GameState.LOST) {
+    setupLevelOne();
+  }
+
   game.state = GameState.PLAYING;
-  game.timeRemaining = 120;
-  game.lastFrame = 0;
 }
 
 function pauseGame() {
@@ -861,24 +897,11 @@ function resumeGame() {
 }
 
 function restartGame() {
-  game.score = 0;
-  game.timeRemaining = 120;
-  game.elapsed = 0;
-  game.level = 1;
-
-  balanceSettings.stableTime = 0;
-  balanceSettings.hasBalanced = false;
-
-  createInitialObjects();
-  resetPlatforms();
-
-  scale.beamAngle = 0;
-  scale.targetAngle = 0;
-
+  setupLevelOne();
   game.state = GameState.MENU;
 }
 
-/* MAIN RENDER LOOP */
+/* MAIN LOOP */
 
 function render(timestamp = 0) {
   const deltaTime = game.lastFrame
@@ -894,36 +917,38 @@ function render(timestamp = 0) {
   drawBackground();
   drawFloor();
   drawScale();
-  drawPlatformLabels();
-  drawObjects();
+  drawWeightObjects();
   drawWeightPanel();
+  drawLevelOnePanel();
   drawBalanceIndicator();
   drawStatus();
 
   requestAnimationFrame(render);
 }
 
-/* PUBLIC API */
+function drawWeightObjects() {
+  weightObjects.forEach(drawWeightObject);
+}
 
 window.WeightBalance = Object.freeze({
   getState: () => ({ ...game }),
   getObjects: () => weightObjects.map(object => ({ ...object })),
   getTotalWeight,
   getPlatformWeight,
-  getPlatformObjectCount,
+  getPlatformObjectCount: id => {
+    const platform = platforms.find(item => item.id === id);
+    return platform ? platform.objectIds.length : 0;
+  },
   placeObjectOnPlatform,
   returnObjectToTray,
   calculateAllWeights,
   detectBalance,
-  getBalanceStatus: () => ({ ...balanceSettings }),
-  createWeightObject,
+  getLevelProgress: () => ({ ...levelOne }),
   start: startGame,
   pause: pauseGame,
   resume: resumeGame,
   restart: restartGame
 });
 
-/* INITIALIZE */
-
-createInitialObjects();
+setupLevelOne();
 render();
