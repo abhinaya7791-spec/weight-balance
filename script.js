@@ -1,4 +1,4 @@
-﻿const canvas = document.getElementById("gameCanvas");
+const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
 const WIDTH = canvas.width;
@@ -33,6 +33,17 @@ const levelOne = {
   targetWeight: 0
 };
 
+const tutorial = {
+  visible: true,
+  step: 0,
+  messages: [
+    "WELCOME! Learn how to balance the scale.",
+    "STEP 1: Drag a weight object from the bottom tray.",
+    "STEP 2: Drop it onto the LEFT or RIGHT platform.",
+    "STEP 3: Place equal total weights on both platforms.",
+    "FINAL: Keep the scale balanced to complete Level 1."
+  ]
+};
 const scale = {
   centerX: WIDTH / 2,
   centerY: HEIGHT - 202,
@@ -329,6 +340,7 @@ function placeObjectOnPlatform(objectId, platformId) {
 
   arrangePlatformObjects(platform);
   updateLevelProgress();
+  updateTutorialProgress();
 
   return { success: true, message: "Placed successfully" };
 }
@@ -354,11 +366,28 @@ function returnObjectToTray(objectId) {
   );
 
   updateLevelProgress();
+  updateTutorialProgress();
   return true;
 }
 
 /* LEVEL PROGRESS */
 
+function updateTutorialProgress() {
+  const placed = platforms.reduce(
+    (total, platform) => total + platform.objectIds.length,
+    0
+  );
+
+  if (levelOne.completed || game.state === GameState.WON) {
+    tutorial.step = 4;
+  } else if (placed === 0) {
+    tutorial.step = 1;
+  } else if (placed > 0 && !detectBalance().balanced) {
+    tutorial.step = 2;
+  } else if (detectBalance().balanced) {
+    tutorial.step = 3;
+  }
+}
 function updateLevelProgress() {
   calculateAllWeights();
 
@@ -643,6 +672,45 @@ function drawLevelOnePanel() {
   ctx.restore();
 }
 
+function drawTutorialOverlay() {
+  if (!tutorial.visible) return;
+
+  const panelX = WIDTH / 2 - 205;
+  const panelY = 58;
+  const panelWidth = 410;
+  const panelHeight = 75;
+
+  ctx.save();
+
+  ctx.fillStyle = "rgba(8, 15, 29, 0.92)";
+  ctx.strokeStyle = "rgba(246, 200, 95, 0.65)";
+  ctx.lineWidth = 1.5;
+
+  ctx.beginPath();
+  ctx.roundRect(panelX, panelY, panelWidth, panelHeight, 12);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#f6d58c";
+  ctx.font = "bold 13px Arial";
+  ctx.fillText("LEVEL 1 TUTORIAL", WIDTH / 2, panelY + 23);
+
+  ctx.fillStyle = "#e8edf7";
+  ctx.font = "12px Arial";
+  ctx.fillText(
+    tutorial.messages[tutorial.step],
+    WIDTH / 2,
+    panelY + 48,
+    panelWidth - 28
+  );
+
+  ctx.fillStyle = "#9eabc2";
+  ctx.font = "10px Arial";
+  ctx.fillText("Press H to hide or show this guide", WIDTH / 2, panelY + 65);
+
+  ctx.restore();
+}
 function drawBalanceIndicator() {
   ctx.save();
 
@@ -869,6 +937,7 @@ function finishPointerInteraction(event) {
   }
 
   updateLevelProgress();
+  updateTutorialProgress();
 }
 
 canvas.addEventListener("pointerup", finishPointerInteraction);
@@ -920,6 +989,7 @@ function render(timestamp = 0) {
   drawWeightObjects();
   drawWeightPanel();
   drawLevelOnePanel();
+  drawTutorialOverlay();
   drawBalanceIndicator();
   drawStatus();
 
@@ -950,5 +1020,12 @@ window.WeightBalance = Object.freeze({
   restart: restartGame
 });
 
+
+// Tutorial visibility shortcut
+window.addEventListener("keydown", event => {
+  if (event.key.toLowerCase() === "h") {
+    tutorial.visible = !tutorial.visible;
+  }
+});
 setupLevelOne();
 render();
