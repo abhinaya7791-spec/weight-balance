@@ -1139,7 +1139,48 @@ function updateObjectAnimations(deltaTime) {
   });
 }
 
-function updateGame(deltaTime) {
+function updateGameTimer(deltaTime) {
+  if (game.state !== GameState.PLAYING) return;
+
+  game.timeRemaining = Math.max(0, game.timeRemaining - deltaTime);
+
+  if (game.timeRemaining <= 0) {
+    game.timeRemaining = 0;
+    game.state = GameState.LOST;
+    balanceSettings.indicator = "TIME UP";
+  }
+}
+
+function drawGameTimer() {
+  const minutes = Math.floor(game.timeRemaining / 60);
+  const seconds = Math.floor(game.timeRemaining % 60);
+  const timerText =
+    String(minutes).padStart(2, "0") + ":" +
+    String(seconds).padStart(2, "0");
+
+  ctx.save();
+  ctx.fillStyle = "rgba(10, 18, 35, 0.94)";
+  ctx.strokeStyle = game.timeRemaining <= 20 ? "#ff5964" : "#d6b45c";
+  ctx.lineWidth = 1.5;
+
+  ctx.beginPath();
+  ctx.roundRect(WIDTH - 150, 18, 125, 58, 10);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#f6d77a";
+  ctx.font = "bold 11px Arial";
+  ctx.fillText("TIME REMAINING", WIDTH - 87, 37);
+
+  ctx.fillStyle = game.timeRemaining <= 20 ? "#ff8291" : "#ffffff";
+  ctx.font = "bold 23px Arial";
+  ctx.fillText(timerText, WIDTH - 87, 63);
+
+  ctx.restore();
+}
+function updateGame(deltaTime)
+  updateGameTimer(deltaTime); {
   environment.time += deltaTime;
   updateCompletionParticles(deltaTime);
 
@@ -1532,4 +1573,11 @@ const previousPrecisionRender = render;
 render = function(...args) {
   previousPrecisionRender(...args);
   drawPrecisionGuides();
+};
+
+const previousTimerRender = render;
+
+render = function(...args) {
+  previousTimerRender(...args);
+  drawGameTimer();
 };
