@@ -29,8 +29,7 @@ const environment = {
     y: Math.random() * 300,
     radius: Math.random() * 1.5 + 0.3,
     phase: Math.random() * Math.PI * 2
-  })),
-  particles: []
+  }))
 };
 
 const scale = {
@@ -62,20 +61,14 @@ const platforms = [
     label: "LEFT",
     capacity: 5,
     objectIds: [],
-    centerX: scale.centerX - scale.beamLength / 2,
-    centerY: scale.centerY + scale.ropeLength + 14,
-    width: scale.platformWidth,
-    height: scale.platformHeight
+    width: scale.platformWidth
   },
   {
     id: "right",
     label: "RIGHT",
     capacity: 5,
     objectIds: [],
-    centerX: scale.centerX + scale.beamLength / 2,
-    centerY: scale.centerY + scale.ropeLength + 14,
-    width: scale.platformWidth,
-    height: scale.platformHeight
+    width: scale.platformWidth
   }
 ];
 
@@ -88,6 +81,14 @@ const pointer = {
   originalPlatformId: null,
   originalX: 0,
   originalY: 0
+};
+
+const collisionSettings = {
+  enabled: true,
+  padding: 3,
+  highlightDuration: 0.35,
+  activePairs: new Set(),
+  recentHits: new Map()
 };
 
 function createWeightObject(type, x, y) {
@@ -104,7 +105,8 @@ function createWeightObject(type, x, y) {
     x,
     y,
     location: "tray",
-    platformId: null
+    platformId: null,
+    colliding: false
   };
 
   weightObjects.push(object);
@@ -138,7 +140,10 @@ function getObjectById(id) {
 }
 
 function getTotalWeight() {
-  return weightObjects.reduce((total, object) => total + object.weight, 0);
+  return weightObjects.reduce(
+    (total, object) => total + object.weight,
+    0
+  );
 }
 
 function getPlatformWeight(platformId) {
@@ -173,9 +178,6 @@ function removeFromCurrentPlatform(object) {
 }
 
 function getPlatformScreenPosition(platformId) {
-  const platform = platforms.find(item => item.id === platformId);
-  if (!platform) return null;
-
   const offset = platformId === "left"
     ? -scale.beamLength / 2
     : scale.beamLength / 2;
@@ -192,7 +194,6 @@ function getPlatformScreenPosition(platformId) {
 
 function arrangePlatformObjects(platform) {
   const position = getPlatformScreenPosition(platform.id);
-  if (!position) return;
 
   platform.objectIds.forEach((id, index) => {
     const object = getObjectById(id);
@@ -215,13 +216,10 @@ function placeObjectOnPlatform(objectId, platformId) {
   const platform = platforms.find(item => item.id === platformId);
 
   if (!object || !platform) {
-    return { success: false, message: "Invalid object or platform" };
+    return { success: false, message: "Invalid platform" };
   }
 
-  if (
-    object.platformId === platformId &&
-    platform.objectIds.includes(objectId)
-  ) {
+  if (platform.objectIds.includes(objectId)) {
     return { success: true, message: "Object already placed" };
   }
 
@@ -239,7 +237,7 @@ function placeObjectOnPlatform(objectId, platformId) {
 
   return {
     success: true,
-    message: `${object.weight} weight placed on ${platform.label}`
+    message: `Weight ${object.weight} placed on ${platform.label}`
   };
 }
 
@@ -259,6 +257,99 @@ function returnObjectToTray(objectId) {
   const index = trayObjects.length;
   object.x = 125 + (index % 8) * 105;
   object.y = 420;
+
+  return true;
+}
+
+function detectObjectCollision(first, second) {
+  const dx = second.x - first.x;
+  const dy = second.y - first.y;
+  const distance = Math.hypot(dx, dy);
+
+  const minimumDistance =
+    first.radius + second.radius + collisionSettings.padding;
+
+  return {
+    collided: distance < minimumDistance,
+    distance,
+    minimumDistance,
+    dx,
+    dy
+  };
+}
+
+function getVisibleObjects() {
+  return weightObjects.filter(
+    object => object.location !== "dragging"
+  );
+}
+
+function resolveObjectCollisions() {
+  if (!collisionSettings.enabled) return;
+
+  const objects = getVisibleObjects();
+  const currentPairs = new Set();
+
+  objects.forEach(object => {
+    object.colliding = false;
+  });
+
+  for (let i = 0; i < objects.length; i++) {
+    for (let j = i + 1; j < objects.length; j++) {
+      const first = objects[i];
+      const second = objects[j];
+
+      if (first.location !== second.location) continue;
+
+      if (
+        first.location === "platform" &&
+        first.platformId !== second.platformId
+      ) continue;
+
+      const collision = detectObjectCollision(first, second);
+
+      if (!collision.collided) continue;
+
+      const pairId = `${first.id}-${second.id}`;
+      currentPairs.add(pairId);
+
+      first.colliding = true;
+      second.colliding = true;
+
+      if (!collisionSettings.activePairs.has(pairId)) {
+        collisionSettings.recentHits.set(
+          pairId,
+          environment.time
+        );
+      }
+    }
+  }
+
+  collisionSettings.activePairs = currentPairs;
+}
+
+function isValidObjectPosition(object, x, y) {
+  for (const other of weightObjects) {
+    if (other.id === object.id) continue;
+    if (other.location !== object.location) continue;
+
+    if (
+      object.location === "platform" &&
+      other.platformId !== object.platformId
+    ) continue;
+
+    const distance = Math.hypot(
+      x - other.x,
+      y - other.y
+    );
+
+    if (
+      distance <
+      object.radius + other.radius + collisionSettings.padding
+    ) {
+      return false;
+    }
+  }
 
   return true;
 }
@@ -284,17 +375,6 @@ function drawBackground() {
   });
 
   ctx.globalAlpha = 1;
-
-  const glow = ctx.createRadialGradient(
-    WIDTH / 2, 260, 10,
-    WIDTH / 2, 260, 390
-  );
-
-  glow.addColorStop(0, "rgba(40,90,150,0.16)");
-  glow.addColorStop(1, "rgba(10,15,30,0)");
-
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, WIDTH, HEIGHT);
 }
 
 function drawFloor() {
@@ -302,7 +382,6 @@ function drawFloor() {
   ctx.fillRect(0, HEIGHT - 75, WIDTH, 75);
 
   ctx.strokeStyle = "rgba(120,160,210,0.15)";
-  ctx.lineWidth = 1;
 
   for (let x = 0; x < WIDTH; x += 40) {
     ctx.beginPath();
@@ -310,33 +389,6 @@ function drawFloor() {
     ctx.lineTo(x, HEIGHT);
     ctx.stroke();
   }
-}
-
-function drawMetalBeam() {
-  const halfLength = scale.beamLength / 2;
-
-  ctx.save();
-  ctx.translate(scale.centerX, scale.centerY);
-  ctx.rotate(scale.beamAngle);
-
-  const gradient = ctx.createLinearGradient(
-    0, -8, 0, 8
-  );
-
-  gradient.addColorStop(0, "#ffe6a0");
-  gradient.addColorStop(0.5, "#c99537");
-  gradient.addColorStop(1, "#80551c");
-
-  ctx.fillStyle = gradient;
-  ctx.shadowColor = "rgba(246,200,95,0.35)";
-  ctx.shadowBlur = 16;
-  ctx.fillRect(-halfLength, -7, scale.beamLength, 14);
-
-  ctx.shadowBlur = 0;
-  drawHangingPlatform(-halfLength);
-  drawHangingPlatform(halfLength);
-
-  ctx.restore();
 }
 
 function drawHangingPlatform(offset) {
@@ -367,6 +419,33 @@ function drawHangingPlatform(offset) {
   );
 }
 
+function drawMetalBeam() {
+  ctx.save();
+  ctx.translate(scale.centerX, scale.centerY);
+  ctx.rotate(scale.beamAngle);
+
+  const gradient = ctx.createLinearGradient(0, -8, 0, 8);
+  gradient.addColorStop(0, "#ffe6a0");
+  gradient.addColorStop(0.5, "#c99537");
+  gradient.addColorStop(1, "#80551c");
+
+  ctx.fillStyle = gradient;
+  ctx.shadowColor = "rgba(246,200,95,0.35)";
+  ctx.shadowBlur = 16;
+  ctx.fillRect(
+    -scale.beamLength / 2,
+    -7,
+    scale.beamLength,
+    14
+  );
+
+  ctx.shadowBlur = 0;
+  drawHangingPlatform(-scale.beamLength / 2);
+  drawHangingPlatform(scale.beamLength / 2);
+
+  ctx.restore();
+}
+
 function drawPivot() {
   ctx.fillStyle = "#d6a94e";
   ctx.beginPath();
@@ -386,14 +465,24 @@ function drawPivot() {
     Math.PI * 2
   );
   ctx.fill();
-
-  ctx.strokeStyle = "#80551c";
-  ctx.lineWidth = 4;
-  ctx.stroke();
 }
 
 function drawWeightObject(object) {
   ctx.save();
+
+  if (object.colliding) {
+    ctx.strokeStyle = "#ff5e70";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(
+      object.x,
+      object.y,
+      object.radius + 5,
+      0,
+      Math.PI * 2
+    );
+    ctx.stroke();
+  }
 
   ctx.shadowColor = object.color;
   ctx.shadowBlur = pointer.objectId === object.id ? 22 : 10;
@@ -490,7 +579,6 @@ function drawStatus() {
 
   ctx.textAlign = "left";
   ctx.fillStyle = "#dce7f7";
-  ctx.font = "14px Arial";
   ctx.fillText(`Level: ${game.level}`, 28, 35);
   ctx.fillText(`Score: ${game.score}`, 28, 58);
 }
@@ -502,8 +590,8 @@ function drawScene() {
   drawPivot();
   drawPlatformObjects();
   drawObjectTray();
-  drawPlatformLabels();
   drawStatus();
+  drawPlatformLabels();
 }
 
 function getCanvasPointer(event) {
@@ -521,12 +609,10 @@ function findDraggableObject(x, y) {
 
     if (object.location === "dragging") continue;
 
-    const distance = Math.hypot(
-      x - object.x,
-      y - object.y
-    );
-
-    if (distance <= object.radius + 8) {
+    if (
+      Math.hypot(x - object.x, y - object.y) <=
+      object.radius + 8
+    ) {
       return object;
     }
   }
@@ -591,7 +677,6 @@ function handlePointerMove(event) {
 
   object.x = position.x + pointer.offsetX;
   object.y = position.y + pointer.offsetY;
-
   event.preventDefault();
 }
 
@@ -612,9 +697,7 @@ function handlePointerUp(event) {
         target.id
       );
 
-      if (!result.success) {
-        restoreDraggedObject(object);
-      }
+      if (!result.success) restoreDraggedObject(object);
 
       game.message = result.message;
       if (result.success) game.score += 10;
@@ -641,22 +724,22 @@ function handlePointerUp(event) {
 
 function restoreDraggedObject(object) {
   if (pointer.originalLocation === "platform") {
-    const originalPlatform = platforms.find(
+    const platform = platforms.find(
       item => item.id === pointer.originalPlatformId
     );
 
     if (
-      originalPlatform &&
-      originalPlatform.objectIds.length < originalPlatform.capacity
+      platform &&
+      platform.objectIds.length < platform.capacity
     ) {
       object.location = "platform";
-      object.platformId = originalPlatform.id;
+      object.platformId = platform.id;
 
-      if (!originalPlatform.objectIds.includes(object.id)) {
-        originalPlatform.objectIds.push(object.id);
+      if (!platform.objectIds.includes(object.id)) {
+        platform.objectIds.push(object.id);
       }
 
-      arrangePlatformObjects(originalPlatform);
+      arrangePlatformObjects(platform);
       return;
     }
   }
@@ -695,6 +778,9 @@ function restartGame() {
 
   resetPlatforms();
   createInitialObjects();
+
+  collisionSettings.activePairs.clear();
+  collisionSettings.recentHits.clear();
 }
 
 function updateGame(deltaTime) {
@@ -717,6 +803,8 @@ function updateGame(deltaTime) {
   if (!pointer.active) {
     arrangeAllPlatforms();
   }
+
+  resolveObjectCollisions();
 }
 
 function render(timestamp) {
@@ -751,6 +839,8 @@ window.WeightBalance = Object.freeze({
   getTotalWeight,
   getPlatformWeight,
   getPlatformObjectCount,
+  detectObjectCollision,
+  resolveObjectCollisions,
   placeObjectOnPlatform,
   returnObjectToTray,
   start: startGame,
