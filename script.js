@@ -55,6 +55,92 @@ const levelCompletion = {
   particles: [],
   completionCount: 0
 };
+const levelTwo = {
+  title: "PRECISION CHALLENGE",
+  objective: "Prepare for two simultaneous balance targets",
+  targetLeft: 4,
+  targetRight: 4,
+  timeLimit: 150,
+  unlocked: false,
+  completed: false,
+  description: "A more challenging balance experience."
+};
+
+function startLevelTwo() {
+  levelTwo.unlocked = true;
+  levelTwo.completed = false;
+
+  game.level = 2;
+  game.score = 0;
+  game.timeRemaining = levelTwo.timeLimit;
+  game.state = GameState.PLAYING;
+
+  levelOne.completed = false;
+
+  levelCompletion.completed = false;
+  levelCompletion.finalScore = 0;
+  levelCompletion.timeBonus = 0;
+  levelCompletion.particles = [];
+
+  weightObjects.length = 0;
+  nextObjectId = 1;
+
+  resetPlatforms();
+  createInitialObjects();
+
+  balanceSettings.stableTime = 0;
+  balanceSettings.isBalanced = false;
+  balanceSettings.hasBalanced = false;
+  balanceSettings.indicator = "UNBALANCED";
+}
+
+function drawLevelTwoPanel() {
+  if (game.level !== 2) return;
+
+  ctx.save();
+
+  ctx.fillStyle = "rgba(10, 18, 35, 0.94)";
+  ctx.strokeStyle = "#d6b45c";
+  ctx.lineWidth = 1.5;
+
+  ctx.beginPath();
+  ctx.roundRect(350, 18, 300, 76, 12);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#f6d77a";
+  ctx.font = "bold 17px Arial";
+  ctx.fillText(levelTwo.title, WIDTH / 2, 47);
+
+  ctx.fillStyle = "#dce5f5";
+  ctx.font = "12px Arial";
+  ctx.fillText("LEVEL 2  |  PRECISION MODE", WIDTH / 2, 70);
+
+  ctx.restore();
+}
+
+window.addEventListener("keydown", function(event) {
+  if (
+    event.key === "2" &&
+    game.state === GameState.WON &&
+    levelCompletion.completed
+  ) {
+    startLevelTwo();
+  }
+});
+
+const previousWeightBalanceRender = render;
+
+render = function(...args) {
+  previousWeightBalanceRender(...args);
+  drawLevelTwoPanel();
+};
+
+window.WeightBalance = Object.freeze({
+  ...window.WeightBalance,
+  startLevelTwo
+});
 const scale = {
   centerX: WIDTH / 2,
   centerY: HEIGHT - 202,
