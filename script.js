@@ -2,7 +2,7 @@
 
 /* =====================================
    WEIGHT BALANCE
-   PHASE 07 - BALANCE SCALE DESIGN
+   PHASE 08 - OBJECT AND WEIGHT SYSTEM
 ===================================== */
 
 const canvas = document.getElementById("gameCanvas");
@@ -43,12 +43,124 @@ const scale = {
   beamLength: 390,
   beamAngle: 0,
   targetAngle: 0,
-  maxAngle: 0.16,
   platformWidth: 112,
   platformHeight: 13,
   ropeLength: 58,
   pivotRadius: 17
 };
+
+/* OBJECT DEFINITIONS */
+
+const objectTypes = {
+  light: {
+    weight: 1,
+    radius: 17,
+    color: "#55d6be",
+    label: "1"
+  },
+  medium: {
+    weight: 2,
+    radius: 21,
+    color: "#68a8ff",
+    label: "2"
+  },
+  heavy: {
+    weight: 3,
+    radius: 25,
+    color: "#f6c85f",
+    label: "3"
+  },
+  extraHeavy: {
+    weight: 5,
+    radius: 29,
+    color: "#ff8291",
+    label: "5"
+  }
+};
+
+let weightObjects = [];
+let nextObjectId = 1;
+
+function createWeightObject(type, x, y) {
+  const definition = objectTypes[type];
+
+  if (!definition) {
+    throw new Error("Unknown weight object: " + type);
+  }
+
+  return {
+    id: nextObjectId++,
+    type,
+    weight: definition.weight,
+    radius: definition.radius,
+    color: definition.color,
+    label: definition.label,
+    x,
+    y,
+    vx: 0,
+    vy: 0,
+    rotation: 0,
+    selected: false,
+    location: "tray"
+  };
+}
+
+function createInitialObjects() {
+  weightObjects = [
+    createWeightObject("light", 160, 330),
+    createWeightObject("medium", 250, 330),
+    createWeightObject("heavy", 340, 330),
+    createWeightObject("extraHeavy", 455, 330),
+    createWeightObject("light", 545, 330),
+    createWeightObject("medium", 640, 330),
+    createWeightObject("heavy", 745, 330)
+  ];
+}
+
+function getTotalWeight() {
+  return weightObjects.reduce(
+    (total, object) => total + object.weight,
+    0
+  );
+}
+
+function getObjectById(id) {
+  return weightObjects.find(object => object.id === id) || null;
+}
+
+function setGameState(nextState) {
+  if (!Object.values(GameState).includes(nextState)) return false;
+  game.state = nextState;
+  return true;
+}
+
+function startGame() {
+  game.score = 0;
+  game.level = 1;
+  game.timeRemaining = 120;
+  game.elapsed = 0;
+
+  createInitialObjects();
+  scale.targetAngle = 0;
+
+  setGameState(GameState.PLAYING);
+}
+
+function pauseGame() {
+  if (game.state === GameState.PLAYING) {
+    setGameState(GameState.PAUSED);
+  }
+}
+
+function resumeGame() {
+  if (game.state === GameState.PAUSED) {
+    setGameState(GameState.PLAYING);
+  }
+}
+
+function restartGame() {
+  startGame();
+}
 
 function randomBetween(min, max) {
   return Math.random() * (max - min) + min;
@@ -70,37 +182,6 @@ function createEnvironment() {
     speed: randomBetween(8, 20),
     alpha: randomBetween(0.1, 0.35)
   }));
-}
-
-function setGameState(nextState) {
-  if (!Object.values(GameState).includes(nextState)) return false;
-  game.state = nextState;
-  return true;
-}
-
-function startGame() {
-  game.score = 0;
-  game.level = 1;
-  game.timeRemaining = 120;
-  game.elapsed = 0;
-  scale.targetAngle = 0;
-  setGameState(GameState.PLAYING);
-}
-
-function pauseGame() {
-  if (game.state === GameState.PLAYING) {
-    setGameState(GameState.PAUSED);
-  }
-}
-
-function resumeGame() {
-  if (game.state === GameState.PAUSED) {
-    setGameState(GameState.PLAYING);
-  }
-}
-
-function restartGame() {
-  startGame();
 }
 
 function updateEnvironment(deltaTime) {
@@ -200,8 +281,8 @@ function drawBackgroundGrid() {
 
 function drawFloor() {
   const floorY = HEIGHT - 65;
-
   const gradient = ctx.createLinearGradient(0, floorY, 0, HEIGHT);
+
   gradient.addColorStop(0, "#263c5d");
   gradient.addColorStop(1, "#0b1426");
 
@@ -214,8 +295,6 @@ function drawFloor() {
 
 function drawMetalBeam() {
   const halfLength = scale.beamLength / 2;
-  const leftX = -halfLength;
-  const rightX = halfLength;
 
   ctx.save();
   ctx.translate(scale.centerX, scale.centerY);
@@ -232,31 +311,22 @@ function drawMetalBeam() {
 
   ctx.fillStyle = gradient;
   ctx.beginPath();
-  ctx.roundRect(leftX, -9, scale.beamLength, 18, 8);
+  ctx.roundRect(-halfLength, -9, scale.beamLength, 18, 8);
   ctx.fill();
 
   ctx.shadowColor = "transparent";
 
-  ctx.fillStyle = "rgba(255,255,255,.35)";
-  ctx.fillRect(leftX + 12, -5, scale.beamLength - 24, 2);
-
-  this.drawHangingPlatform(-halfLength);
-  this.drawHangingPlatform(halfLength);
+  drawHangingPlatform(-halfLength);
+  drawHangingPlatform(halfLength);
 
   ctx.restore();
 }
 
 function drawHangingPlatform(offsetX) {
-  ctx.strokeStyle = "#e8bd69";
-  ctx.lineWidth = 4;
-  ctx.lineCap = "round";
-
   const ropeBottom = scale.ropeLength;
 
-  ctx.beginPath();
-  ctx.moveTo(offsetX, 5);
-  ctx.lineTo(offsetX, ropeBottom);
-  ctx.stroke();
+  ctx.strokeStyle = "#e8bd69";
+  ctx.lineWidth = 4;
 
   ctx.beginPath();
   ctx.moveTo(offsetX - 43, 5);
@@ -266,7 +336,8 @@ function drawHangingPlatform(offsetX) {
   ctx.stroke();
 
   const gradient = ctx.createLinearGradient(
-    offsetX, ropeBottom, offsetX, ropeBottom + 15
+    offsetX, ropeBottom,
+    offsetX, ropeBottom + 15
   );
 
   gradient.addColorStop(0, "#ffe5a0");
@@ -288,11 +359,6 @@ function drawPivot() {
   const x = scale.centerX;
   const y = scale.centerY + 5;
 
-  ctx.save();
-
-  ctx.shadowColor = "rgba(0,0,0,.4)";
-  ctx.shadowBlur = 15;
-
   ctx.fillStyle = "#d69b43";
   ctx.beginPath();
   ctx.moveTo(x - 60, HEIGHT - 77);
@@ -301,32 +367,81 @@ function drawPivot() {
   ctx.closePath();
   ctx.fill();
 
-  ctx.shadowColor = "transparent";
-
-  const gradient = ctx.createRadialGradient(
-    x - 5, y - 7, 2,
-    x, y, scale.pivotRadius
-  );
-
-  gradient.addColorStop(0, "#fff0b7");
-  gradient.addColorStop(0.6, "#f6c85f");
-  gradient.addColorStop(1, "#a9752e");
-
-  ctx.fillStyle = gradient;
+  ctx.fillStyle = "#f6c85f";
   ctx.beginPath();
   ctx.arc(x, y, scale.pivotRadius, 0, Math.PI * 2);
   ctx.fill();
-
-  ctx.strokeStyle = "#fff0b7";
-  ctx.lineWidth = 2;
-  ctx.stroke();
-
-  ctx.restore();
 }
 
 function drawScale() {
   drawMetalBeam();
   drawPivot();
+}
+
+function drawWeightObject(object) {
+  ctx.save();
+
+  ctx.shadowColor = object.color;
+  ctx.shadowBlur = object.selected ? 22 : 9;
+
+  const gradient = ctx.createRadialGradient(
+    object.x - object.radius * 0.35,
+    object.y - object.radius * 0.4,
+    2,
+    object.x,
+    object.y,
+    object.radius
+  );
+
+  gradient.addColorStop(0, "#ffffff");
+  gradient.addColorStop(0.25, object.color);
+  gradient.addColorStop(1, "#26344e");
+
+  ctx.fillStyle = gradient;
+  ctx.beginPath();
+  ctx.arc(
+    object.x,
+    object.y,
+    object.radius,
+    0,
+    Math.PI * 2
+  );
+  ctx.fill();
+
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = object.selected ? "#ffffff" : "rgba(255,255,255,.45)";
+  ctx.lineWidth = object.selected ? 3 : 1.5;
+  ctx.stroke();
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 15px Segoe UI, Arial";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(object.label, object.x, object.y);
+
+  ctx.restore();
+}
+
+function drawObjectTray() {
+  ctx.fillStyle = "rgba(8,15,32,.65)";
+  ctx.beginPath();
+  ctx.roundRect(65, 365, WIDTH - 130, 105, 14);
+  ctx.fill();
+
+  ctx.strokeStyle = "rgba(246,200,95,.2)";
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  ctx.fillStyle = "#ffe5a0";
+  ctx.font = "bold 13px Segoe UI, Arial";
+  ctx.textAlign = "left";
+  ctx.fillText("AVAILABLE WEIGHTS", 85, 389);
+
+  for (const object of weightObjects) {
+    if (object.location === "tray") {
+      drawWeightObject(object);
+    }
+  }
 }
 
 function drawStatus() {
@@ -339,7 +454,9 @@ function drawStatus() {
   ctx.fillStyle = "#b8c6df";
   ctx.font = "15px Segoe UI, Arial";
   ctx.fillText(
-    "LEVEL " + game.level + "  |  SCORE " + game.score,
+    "LEVEL " + game.level +
+    "  |  SCORE " + game.score +
+    "  |  TOTAL WEIGHT " + getTotalWeight(),
     WIDTH / 2,
     78
   );
@@ -366,6 +483,7 @@ function drawScene() {
   drawFloatingParticles();
   drawFloor();
   drawScale();
+  drawObjectTray();
   drawStatus();
 }
 
@@ -396,14 +514,22 @@ function gameLoop(timestamp) {
 }
 
 createEnvironment();
+createInitialObjects();
 requestAnimationFrame(gameLoop);
 
 window.WeightBalance = Object.freeze({
   getState: () => game.state,
+  getObjects: () => weightObjects.map(object => ({ ...object })),
+  getTotalWeight,
+  createWeightObject,
   start: startGame,
   pause: pauseGame,
   resume: resumeGame,
   restart: restartGame
 });
 
-console.log("Phase 07: Advanced balance scale initialized.");
+console.log(
+  "Phase 08: Weight object system initialized.",
+  getTotalWeight(),
+  "total weight units"
+);
