@@ -665,6 +665,61 @@ function finishLevelTwo() {
   }
 }
 
+function getPrecisionStatus() {
+  const targets = detectDualTargets();
+
+  return {
+    left: {
+      current: targets.left,
+      target: levelTwo.targetLeft,
+      difference: Math.abs(targets.left - levelTwo.targetLeft),
+      status: targets.leftMatched ? "PERFECT" :
+        targets.left > levelTwo.targetLeft ? "OVER TARGET" : "KEEP ADDING"
+    },
+    right: {
+      current: targets.right,
+      target: levelTwo.targetRight,
+      difference: Math.abs(targets.right - levelTwo.targetRight),
+      status: targets.rightMatched ? "PERFECT" :
+        targets.right > levelTwo.targetRight ? "OVER TARGET" : "KEEP ADDING"
+    }
+  };
+}
+
+function drawPrecisionGuides() {
+  if (game.level !== 2) return;
+
+  const precision = getPrecisionStatus();
+
+  ctx.save();
+  ctx.textAlign = "center";
+  ctx.font = "bold 11px Arial";
+
+  const items = [
+    { x: 390, data: precision.left },
+    { x: 610, data: precision.right }
+  ];
+
+  items.forEach(item => {
+    const perfect = item.data.status === "PERFECT";
+    const over = item.data.status === "OVER TARGET";
+
+    ctx.fillStyle = perfect ? "#55d6be" : over ? "#ff8291" : "#f6d77a";
+    ctx.fillText(item.data.status, item.x, 520);
+
+    ctx.fillStyle = "#dce5f5";
+    ctx.font = "10px Arial";
+    ctx.fillText(
+      "Difference: " + item.data.difference,
+      item.x,
+      536
+    );
+
+    ctx.font = "bold 11px Arial";
+  });
+
+  ctx.restore();
+}
 function drawDualTargetStatus() {
   if (game.level !== 2) return;
 
@@ -1384,3 +1439,97 @@ window.addEventListener("keydown", event => {
 });
 setupLevelOne();
 render();
+
+// PHASE 21 - DYNAMIC LEVEL TWO HAZARDS
+const levelTwoHazards = [
+  { baseX: 390, baseY: 390, range: 65, speed: 1.4, phase: 0, radius: 19 },
+  { baseX: 610, baseY: 390, range: 65, speed: 1.1, phase: 2, radius: 19 }
+];
+
+function getHazardPosition(hazard) {
+  const t = environment.time * hazard.speed + hazard.phase;
+
+  return {
+    x: hazard.baseX + Math.sin(t) * hazard.range,
+    y: hazard.baseY + Math.cos(t * 0.8) * 15
+  };
+}
+
+function isHazardPosition(x, y, objectRadius = 20) {
+  if (game.level !== 2) return false;
+
+  return levelTwoHazards.some(hazard => {
+    const position = getHazardPosition(hazard);
+    const dx = x - position.x;
+    const dy = y - position.y;
+    const minimumDistance = hazard.radius + objectRadius + 5;
+
+    return dx * dx + dy * dy < minimumDistance * minimumDistance;
+  });
+}
+
+function drawLevelTwoHazards() {
+  if (game.level !== 2) return;
+
+  ctx.save();
+
+  levelTwoHazards.forEach(hazard => {
+    const position = getHazardPosition(hazard);
+
+    ctx.shadowColor = "#ff5964";
+    ctx.shadowBlur = 18;
+
+    ctx.fillStyle = "rgba(255, 75, 90, 0.18)";
+    ctx.beginPath();
+    ctx.arc(position.x, position.y, hazard.radius + 8, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#e84b5b";
+    ctx.strokeStyle = "#ffb0b7";
+    ctx.lineWidth = 2;
+
+    ctx.beginPath();
+    ctx.arc(position.x, position.y, hazard.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 14px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText("!", position.x, position.y + 5);
+  });
+
+  ctx.restore();
+}
+
+const originalHazardPlacement = placeObjectOnPlatform;
+
+placeObjectOnPlatform = function(objectId, platformId) {
+  if (game.level === 2) {
+    const object = getObjectById(objectId);
+
+    if (object && isHazardPosition(object.x, object.y, object.radius || 20)) {
+      return {
+        success: false,
+        message: "Moving hazard detected! Try another position."
+      };
+    }
+  }
+
+  return originalHazardPlacement(objectId, platformId);
+};
+
+const previousHazardRender = render;
+
+render = function(...args) {
+  previousHazardRender(...args);
+  drawLevelTwoHazards();
+};
+
+const previousPrecisionRender = render;
+
+render = function(...args) {
+  previousPrecisionRender(...args);
+  drawPrecisionGuides();
+};
