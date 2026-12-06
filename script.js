@@ -1627,3 +1627,65 @@ render = function(...args) {
   previousTimerRender(...args);
   drawGameTimer();
 };
+
+// PHASE 25 - PREMIUM GAME HUD
+function drawPremiumHUD() {
+  ctx.save();
+
+  const panelX = 250;
+  const panelY = 110;
+  const panelW = 500;
+  const panelH = 65;
+
+  ctx.fillStyle = "rgba(8, 15, 30, 0.90)";
+  ctx.strokeStyle = "rgba(214, 180, 92, 0.75)";
+  ctx.lineWidth = 1.4;
+
+  ctx.beginPath();
+  ctx.roundRect(panelX, panelY, panelW, panelH, 12);
+  ctx.fill();
+  ctx.stroke();
+
+  const columns = [
+    {
+      x: panelX + 65,
+      label: "LEVEL",
+      value: String(game.level)
+    },
+    {
+      x: panelX + 185,
+      label: "SCORE",
+      value: String(game.score)
+    },
+    {
+      x: panelX + 315,
+      label: "BALANCE",
+      value: balanceSettings.indicator
+    },
+    {
+      x: panelX + 435,
+      label: "STATUS",
+      value: game.state.toUpperCase()
+    }
+  ];
+
+  columns.forEach(item => {
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#aab7ca";
+    ctx.font = "10px Arial";
+    ctx.fillText(item.label, item.x, panelY + 23);
+
+    ctx.fillStyle = "#f6d77a";
+    ctx.font = "bold 12px Arial";
+    ctx.fillText(item.value, item.x, panelY + 45);
+  });
+
+  ctx.restore();
+}
+
+const previousHUDRender = render;
+
+render = function(...args) {
+  previousHUDRender(...args);
+  drawPremiumHUD();
+};
