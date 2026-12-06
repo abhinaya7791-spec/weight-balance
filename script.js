@@ -135,6 +135,7 @@ const previousWeightBalanceRender = render;
 render = function(...args) {
   previousWeightBalanceRender(...args);
   drawLevelTwoPanel();
+  drawDualTargetStatus();
 };
 
 window.WeightBalance = Object.freeze({
@@ -623,6 +624,82 @@ function drawLevelCompletion() {
 
   ctx.restore();
 }
+function detectDualTargets() {
+  const left = getPlatformWeight("left");
+  const right = getPlatformWeight("right");
+
+  return {
+    left,
+    right,
+    leftMatched: left === levelTwo.targetLeft,
+    rightMatched: right === levelTwo.targetRight,
+    bothMatched:
+      left === levelTwo.targetLeft &&
+      right === levelTwo.targetRight
+  };
+}
+
+function finishLevelTwo() {
+  if (levelTwo.completed) return;
+
+  const targets = detectDualTargets();
+  if (!targets.bothMatched) return;
+
+  levelTwo.completed = true;
+  levelCompletion.completed = true;
+  levelCompletion.timeBonus = Math.floor(game.timeRemaining);
+  game.score = 150 + levelCompletion.timeBonus;
+  levelCompletion.finalScore = game.score;
+  game.state = GameState.WON;
+
+  for (let i = 0; i < 55; i++) {
+    levelCompletion.particles.push({
+      x: WIDTH / 2,
+      y: HEIGHT / 2,
+      vx: (Math.random() - 0.5) * 260,
+      vy: (Math.random() - 0.5) * 260,
+      life: 1.5,
+      maxLife: 1.5,
+      size: 3 + Math.random() * 5
+    });
+  }
+}
+
+function drawDualTargetStatus() {
+  if (game.level !== 2) return;
+
+  const targets = detectDualTargets();
+
+  ctx.save();
+  ctx.fillStyle = "rgba(10, 18, 35, 0.94)";
+  ctx.strokeStyle = "#d6b45c";
+  ctx.lineWidth = 1.2;
+
+  ctx.beginPath();
+  ctx.roundRect(20, 18, 210, 88, 10);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.textAlign = "left";
+  ctx.font = "bold 12px Arial";
+  ctx.fillStyle = "#f6d77a";
+  ctx.fillText("DUAL TARGETS", 35, 39);
+
+  ctx.font = "13px Arial";
+  ctx.fillStyle = targets.leftMatched ? "#55d6be" : "#ffffff";
+  ctx.fillText(
+    "LEFT: " + targets.left + " / " + levelTwo.targetLeft,
+    35, 62
+  );
+
+  ctx.fillStyle = targets.rightMatched ? "#55d6be" : "#ffffff";
+  ctx.fillText(
+    "RIGHT: " + targets.right + " / " + levelTwo.targetRight,
+    35, 84
+  );
+
+  ctx.restore();
+}
 function updateBalanceDetection(deltaTime) {
   const result = detectBalance();
 
@@ -640,7 +717,11 @@ function updateBalanceDetection(deltaTime) {
       balanceSettings.stableTime >=
       balanceSettings.requiredStableTime
     ) {
-      finishLevelOne();
+      if (game.level === 2) {
+        finishLevelTwo();
+      } else {
+        finishLevelOne();
+      }
     }
   } else {
     balanceSettings.stableTime = 0;
@@ -864,7 +945,7 @@ function drawLevelOnePanel() {
   ctx.textAlign = "left";
   ctx.fillStyle = "#f6d58c";
   ctx.font = "bold 14px Arial";
-  ctx.fillText(levelOne.title, WIDTH - 282, 120);
+  ctx.fillText(game.level === 2 ? levelTwo.title : levelOne.title, WIDTH - 282, 120);
 
   ctx.fillStyle = "#e8edf7";
   ctx.font = "12px Arial";
