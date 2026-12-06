@@ -48,6 +48,13 @@ const levelOneObstacles = [
   { x: 305, y: 365, radius: 24, label: "!" },
   { x: 695, y: 365, radius: 24, label: "!" }
 ];
+const levelCompletion = {
+  completed: false,
+  finalScore: 0,
+  timeBonus: 0,
+  particles: [],
+  completionCount: 0
+};
 const scale = {
   centerX: WIDTH / 2,
   centerY: HEIGHT - 202,
@@ -414,6 +421,122 @@ function updateLevelProgress() {
 
 /* BALANCE DETECTION */
 
+function finishLevelOne() {
+  if (levelCompletion.completed) return;
+
+  balanceSettings.hasBalanced = true;
+  levelOne.completed = true;
+
+  levelCompletion.completed = true;
+  levelCompletion.timeBonus = Math.max(
+    0,
+    Math.floor(game.timeRemaining)
+  );
+
+  game.score = 100 + levelCompletion.timeBonus;
+  levelCompletion.finalScore = game.score;
+  levelCompletion.completionCount += 1;
+
+  game.state = GameState.WON;
+
+  for (let i = 0; i < 55; i++) {
+    levelCompletion.particles.push({
+      x: WIDTH / 2,
+      y: HEIGHT / 2,
+      vx: (Math.random() - 0.5) * 340,
+      vy: (Math.random() - 0.8) * 340,
+      life: 1.5 + Math.random(),
+      size: 3 + Math.random() * 5
+    });
+  }
+}
+
+function updateCompletionParticles(deltaTime) {
+  levelCompletion.particles =
+    levelCompletion.particles.filter(particle => {
+      particle.x += particle.vx * deltaTime;
+      particle.y += particle.vy * deltaTime;
+      particle.vy += 180 * deltaTime;
+      particle.life -= deltaTime;
+
+      return particle.life > 0;
+    });
+}
+
+function drawCompletionParticles() {
+  levelCompletion.particles.forEach(particle => {
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, particle.life);
+
+    ctx.fillStyle = "#f6c85f";
+    ctx.beginPath();
+    ctx.arc(
+      particle.x,
+      particle.y,
+      particle.size,
+      0,
+      Math.PI * 2
+    );
+    ctx.fill();
+
+    ctx.restore();
+  });
+}
+
+function drawLevelCompletion() {
+  if (!levelCompletion.completed) return;
+
+  ctx.save();
+
+  ctx.fillStyle = "rgba(5, 10, 20, 0.82)";
+  ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+  const cardX = WIDTH / 2 - 190;
+  const cardY = HEIGHT / 2 - 115;
+
+  ctx.fillStyle = "#17243a";
+  ctx.strokeStyle = "#f6c85f";
+  ctx.lineWidth = 2;
+
+  ctx.beginPath();
+  ctx.roundRect(cardX, cardY, 380, 230, 18);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.textAlign = "center";
+
+  ctx.fillStyle = "#f6c85f";
+  ctx.font = "bold 27px Arial";
+  ctx.fillText("LEVEL 1 COMPLETE!", WIDTH / 2, cardY + 48);
+
+  ctx.fillStyle = "#55d6be";
+  ctx.font = "bold 17px Arial";
+  ctx.fillText("PERFECT BALANCE ACHIEVED", WIDTH / 2, cardY + 82);
+
+  ctx.fillStyle = "#e8edf7";
+  ctx.font = "15px Arial";
+  ctx.fillText(
+    `Final Score: ${levelCompletion.finalScore}`,
+    WIDTH / 2,
+    cardY + 125
+  );
+
+  ctx.fillText(
+    `Time Bonus: ${levelCompletion.timeBonus}`,
+    WIDTH / 2,
+    cardY + 153
+  );
+
+  ctx.fillStyle = "#aab7ca";
+  ctx.font = "12px Arial";
+  ctx.fillText(
+    "Use the Restart control to play again",
+    WIDTH / 2,
+    cardY + 193
+  );
+
+  ctx.restore();
+}
 function updateBalanceDetection(deltaTime) {
   const result = detectBalance();
 
@@ -431,10 +554,7 @@ function updateBalanceDetection(deltaTime) {
       balanceSettings.stableTime >=
       balanceSettings.requiredStableTime
     ) {
-      balanceSettings.hasBalanced = true;
-      levelOne.completed = true;
-      game.score = 100;
-      game.state = GameState.WON;
+      finishLevelOne();
     }
   } else {
     balanceSettings.stableTime = 0;
@@ -799,6 +919,7 @@ function updateObjectAnimations(deltaTime) {
 
 function updateGame(deltaTime) {
   environment.time += deltaTime;
+  updateCompletionParticles(deltaTime);
 
   environment.stars.forEach(star => {
     star.y += star.speed * deltaTime;
@@ -1025,6 +1146,12 @@ function resumeGame() {
 
 function restartGame() {
   setupLevelOne();
+
+  levelCompletion.completed = false;
+  levelCompletion.finalScore = 0;
+  levelCompletion.timeBonus = 0;
+  levelCompletion.particles = [];
+
   game.state = GameState.MENU;
 }
 
@@ -1051,6 +1178,8 @@ function render(timestamp = 0) {
   drawTutorialOverlay();
   drawBalanceIndicator();
   drawStatus();
+  drawCompletionParticles();
+  drawLevelCompletion();
 
   requestAnimationFrame(render);
 }
