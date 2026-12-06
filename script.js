@@ -12,6 +12,50 @@ const GameState = Object.freeze({
   LOST: "lost"
 });
 
+const scoreSystem = {
+  basePoints: 0,
+  timeBonus: 0,
+  precisionBonus: 0,
+  totalPoints: 0,
+  lastAward: 0
+};
+
+function calculateGameScore() {
+  const base = game.level === 2 ? 150 : 100;
+  const timeBonus = Math.max(0, Math.floor(game.timeRemaining));
+  const precisionBonus =
+    game.level === 2 && detectDualTargets().bothMatched ? 50 : 0;
+
+  return {
+    base,
+    timeBonus,
+    precisionBonus,
+    total: base + timeBonus + precisionBonus
+  };
+}
+
+function awardGameScore() {
+  const result = calculateGameScore();
+
+  scoreSystem.basePoints = result.base;
+  scoreSystem.timeBonus = result.timeBonus;
+  scoreSystem.precisionBonus = result.precisionBonus;
+  scoreSystem.totalPoints = result.total;
+  scoreSystem.lastAward = result.total;
+
+  game.score = result.total;
+
+  return result;
+}
+
+function getScoreReport() {
+  return {
+    base: scoreSystem.basePoints,
+    timeBonus: scoreSystem.timeBonus,
+    precisionBonus: scoreSystem.precisionBonus,
+    total: scoreSystem.totalPoints
+  };
+}
 const game = {
   state: GameState.MENU,
   level: 1,
@@ -509,6 +553,7 @@ function updateLevelProgress() {
 /* BALANCE DETECTION */
 
 function finishLevelOne() {
+  awardGameScore();
   if (levelCompletion.completed) return;
 
   balanceSettings.hasBalanced = true;
@@ -640,6 +685,7 @@ function detectDualTargets() {
 }
 
 function finishLevelTwo() {
+  awardGameScore();
   if (levelTwo.completed) return;
 
   const targets = detectDualTargets();
