@@ -1689,3 +1689,95 @@ render = function(...args) {
   previousHUDRender(...args);
   drawPremiumHUD();
 };
+
+// PHASE 26 - PROCEDURAL AUDIO SYSTEM
+const audioSystem = {
+  context: null,
+  enabled: true,
+  masterVolume: 0.16
+};
+
+function initializeAudio() {
+  if (!audioSystem.enabled) return;
+
+  const AudioContextClass =
+    window.AudioContext || window.webkitAudioContext;
+
+  if (!AudioContextClass) return;
+
+  if (!audioSystem.context) {
+    audioSystem.context = new AudioContextClass();
+  }
+
+  if (audioSystem.context.state === "suspended") {
+    audioSystem.context.resume();
+  }
+}
+
+function playTone(frequency, duration = 0.12, type = "sine") {
+  if (!audioSystem.enabled) return;
+
+  initializeAudio();
+  if (!audioSystem.context) return;
+
+  const context = audioSystem.context;
+  const oscillator = context.createOscillator();
+  const gain = context.createGain();
+
+  oscillator.type = type;
+  oscillator.frequency.setValueAtTime(
+    frequency,
+    context.currentTime
+  );
+
+  gain.gain.setValueAtTime(
+    audioSystem.masterVolume,
+    context.currentTime
+  );
+
+  gain.gain.exponentialRampToValueAtTime(
+    0.001,
+    context.currentTime + duration
+  );
+
+  oscillator.connect(gain);
+  gain.connect(context.destination);
+
+  oscillator.start();
+  oscillator.stop(context.currentTime + duration);
+}
+
+function playPlacementSound() {
+  playTone(520, 0.10, "triangle");
+}
+
+function playBalanceSound() {
+  playTone(660, 0.16);
+  setTimeout(() => playTone(880, 0.22), 120);
+}
+
+function playButtonSound() {
+  playTone(420, 0.07, "sine");
+}
+
+function toggleGameSound() {
+  audioSystem.enabled = !audioSystem.enabled;
+
+  if (audioSystem.enabled) {
+    initializeAudio();
+    playButtonSound();
+  }
+
+  return audioSystem.enabled;
+}
+
+canvas.addEventListener("pointerdown", initializeAudio, { once: true });
+
+// Sound controls available through the game API.
+window.WeightBalance = Object.freeze({
+  ...window.WeightBalance,
+  toggleSound: toggleGameSound,
+  playButtonSound,
+  playPlacementSound,
+  playBalanceSound
+});
