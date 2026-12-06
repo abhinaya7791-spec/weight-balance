@@ -44,6 +44,10 @@ const tutorial = {
     "FINAL: Keep the scale balanced to complete Level 1."
   ]
 };
+const levelOneObstacles = [
+  { x: 305, y: 365, radius: 24, label: "!" },
+  { x: 695, y: 365, radius: 24, label: "!" }
+];
 const scale = {
   centerX: WIDTH / 2,
   centerY: HEIGHT - 202,
@@ -852,6 +856,45 @@ function findObjectAt(x, y) {
   );
 }
 
+function isObstaclePosition(x, y, objectRadius = 0) {
+  return levelOneObstacles.some(obstacle => {
+    const distance = Math.hypot(
+      x - obstacle.x,
+      y - obstacle.y
+    );
+
+    return distance < obstacle.radius + objectRadius;
+  });
+}
+
+function drawLevelOneObstacles() {
+  levelOneObstacles.forEach(obstacle => {
+    ctx.save();
+
+    ctx.fillStyle = "rgba(255, 130, 145, 0.12)";
+    ctx.strokeStyle = "rgba(255, 130, 145, 0.75)";
+    ctx.lineWidth = 2;
+
+    ctx.beginPath();
+    ctx.arc(
+      obstacle.x,
+      obstacle.y,
+      obstacle.radius,
+      0,
+      Math.PI * 2
+    );
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#ff8291";
+    ctx.font = "bold 17px Arial";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(obstacle.label, obstacle.x, obstacle.y);
+
+    ctx.restore();
+  });
+}
 function findPlatformAt(x, y) {
   return platforms.find(platform => {
     const position = getPlatformScreenPosition(platform);
@@ -909,6 +952,21 @@ function finishPointerInteraction(event) {
   object.dragging = false;
   selectedObject = null;
   pointerDown = false;
+
+  if (isObstaclePosition(point.x, point.y, object.radius)) {
+    if (object.platformId) {
+      const previous = platforms.find(
+        item => item.id === object.platformId
+      );
+      if (previous) arrangePlatformObjects(previous);
+    } else {
+      returnObjectToTray(object.id);
+    }
+
+    updateLevelProgress();
+    updateTutorialProgress();
+    return;
+  }
 
   const platform = findPlatformAt(point.x, point.y);
 
@@ -986,6 +1044,7 @@ function render(timestamp = 0) {
   drawBackground();
   drawFloor();
   drawScale();
+  drawLevelOneObstacles();
   drawWeightObjects();
   drawWeightPanel();
   drawLevelOnePanel();
