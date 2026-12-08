@@ -2171,3 +2171,42 @@ render = function(...args) {
   previousGameOverRender(...args);
   drawGameOverScreen();
 };
+
+// =========================================
+// PHASE 33 - PERFORMANCE OPTIMIZATION
+// =========================================
+
+const performanceSettings = {
+  maxGameplayParticles: 180,
+  maxCompletionParticles: 100,
+  targetFrameInterval: 1000 / 60,
+  lastRenderTime: 0
+};
+
+function optimizeParticleCollections() {
+  if (gameplayParticles.length > performanceSettings.maxGameplayParticles) {
+    gameplayParticles.splice(
+      0,
+      gameplayParticles.length - performanceSettings.maxGameplayParticles
+    );
+  }
+
+  if (
+    levelCompletion.particles &&
+    levelCompletion.particles.length >
+      performanceSettings.maxCompletionParticles
+  ) {
+    levelCompletion.particles.splice(
+      0,
+      levelCompletion.particles.length -
+        performanceSettings.maxCompletionParticles
+    );
+  }
+}
+
+const previousOptimizedParticleUpdate = updateGame;
+
+updateGame = function(deltaTime) {
+  previousOptimizedParticleUpdate(deltaTime);
+  optimizeParticleCollections();
+};
