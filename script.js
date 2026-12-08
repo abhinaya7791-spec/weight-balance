@@ -1964,3 +1964,76 @@ function drawGameHUD() {
   ctx.restore();
 }
 
+
+// PHASE 27 - GAMEPLAY PARTICLE EFFECTS
+const gameplayParticles = [];
+
+function createGameplayBurst(x, y, amount = 18) {
+  for (let i = 0; i < amount; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 35 + Math.random() * 110;
+    const life = 0.5 + Math.random() * 0.7;
+
+    gameplayParticles.push({
+      x,
+      y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      life,
+      maxLife: life,
+      size: 2 + Math.random() * 4
+    });
+  }
+}
+
+function updateGameplayParticles(deltaTime) {
+  for (let i = gameplayParticles.length - 1; i >= 0; i--) {
+    const particle = gameplayParticles[i];
+
+    particle.x += particle.vx * deltaTime;
+    particle.y += particle.vy * deltaTime;
+    particle.vy += 35 * deltaTime;
+    particle.life -= deltaTime;
+
+    if (particle.life <= 0) {
+      gameplayParticles.splice(i, 1);
+    }
+  }
+}
+
+function drawGameplayParticles() {
+  ctx.save();
+
+  gameplayParticles.forEach(particle => {
+    ctx.globalAlpha = Math.max(0, particle.life / particle.maxLife);
+    ctx.fillStyle = "#f6d77a";
+    ctx.shadowColor = "#f6d77a";
+    ctx.shadowBlur = 10;
+
+    ctx.beginPath();
+    ctx.arc(
+      particle.x,
+      particle.y,
+      particle.size,
+      0,
+      Math.PI * 2
+    );
+    ctx.fill();
+  });
+
+  ctx.restore();
+}
+
+const previousParticleUpdate = updateGame;
+
+updateGame = function(deltaTime) {
+  previousParticleUpdate(deltaTime);
+  updateGameplayParticles(deltaTime);
+};
+
+const previousGameplayParticleRender = render;
+
+render = function(...args) {
+  previousGameplayParticleRender(...args);
+  drawGameplayParticles();
+};
