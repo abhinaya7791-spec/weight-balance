@@ -2077,3 +2077,64 @@ render = function(...args) {
   previousPauseRender(...args);
   drawPauseOverlay();
 };
+
+// PHASE 29 - VICTORY SCREEN
+function drawVictoryScreen() {
+  if (game.state !== GameState.WON) return;
+
+  ctx.save();
+
+  ctx.fillStyle = "rgba(5, 12, 25, 0.82)";
+  ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+  const title = game.level === 2
+    ? "PRECISION MASTERED!"
+    : "LEVEL COMPLETED!";
+
+  ctx.textAlign = "center";
+
+  ctx.shadowColor = "#f6d77a";
+  ctx.shadowBlur = 24;
+  ctx.fillStyle = "#f6d77a";
+  ctx.font = "bold 38px Arial";
+  ctx.fillText(title, WIDTH / 2, HEIGHT / 2 - 65);
+
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 21px Arial";
+  ctx.fillText("FINAL SCORE: " + game.score, WIDTH / 2, HEIGHT / 2 - 15);
+
+  ctx.fillStyle = "#55d6be";
+  ctx.font = "16px Arial";
+  ctx.fillText(
+    "TIME BONUS: " + Math.floor(game.timeRemaining),
+    WIDTH / 2,
+    HEIGHT / 2 + 20
+  );
+
+  ctx.fillStyle = "#dce5f5";
+  ctx.font = "14px Arial";
+
+  if (game.level === 1) {
+    ctx.fillText(
+      "Press 2 to enter the next challenge",
+      WIDTH / 2,
+      HEIGHT / 2 + 65
+    );
+  } else {
+    ctx.fillText(
+      "Press R to play again",
+      WIDTH / 2,
+      HEIGHT / 2 + 65
+    );
+  }
+
+  ctx.restore();
+}
+
+const previousVictoryRender = render;
+
+render = function(...args) {
+  previousVictoryRender(...args);
+  drawVictoryScreen();
+};
