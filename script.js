@@ -2031,3 +2031,49 @@ render = function(...args) {
   previousGameplayParticleRender(...args);
   drawGameplayParticles();
 };
+
+// PHASE 28 - PAUSE AND RESTART SYSTEM
+function drawPauseOverlay() {
+  if (game.state !== GameState.PAUSED) return;
+
+  ctx.save();
+  ctx.fillStyle = "rgba(4, 9, 20, 0.78)";
+  ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#f6d77a";
+  ctx.font = "bold 42px Arial";
+  ctx.fillText("GAME PAUSED", WIDTH / 2, HEIGHT / 2 - 15);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "16px Arial";
+  ctx.fillText("Press P to Resume", WIDTH / 2, HEIGHT / 2 + 25);
+  ctx.fillText("Press R to Restart", WIDTH / 2, HEIGHT / 2 + 52);
+
+  ctx.restore();
+}
+
+function handlePauseRestartKeys(event) {
+  const key = event.key.toLowerCase();
+
+  if (key === "p") {
+    if (game.state === GameState.PLAYING) {
+      pauseGame();
+    } else if (game.state === GameState.PAUSED) {
+      resumeGame();
+    }
+  }
+
+  if (key === "r") {
+    restartGame();
+  }
+}
+
+window.addEventListener("keydown", handlePauseRestartKeys);
+
+const previousPauseRender = render;
+
+render = function(...args) {
+  previousPauseRender(...args);
+  drawPauseOverlay();
+};
