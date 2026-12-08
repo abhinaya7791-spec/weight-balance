@@ -2024,12 +2024,6 @@ function drawGameplayParticles() {
   ctx.restore();
 }
 
-const previousParticleUpdate = updateGame;
-
-updateGame = function(deltaTime) {
-  previousParticleUpdate(deltaTime);
-  updateGameplayParticles(deltaTime);
-};
 
 const previousGameplayParticleRender = render;
 
