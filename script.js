@@ -1918,3 +1918,55 @@ render = function(...args) {
   awardTargetBonus();
   drawScoreDisplay();
 };
+
+// PHASE 25 - PREMIUM GAME HUD
+function drawGameHUD() {
+  ctx.save();
+
+  ctx.fillStyle = "rgba(8, 15, 30, 0.88)";
+  ctx.strokeStyle = "rgba(214, 180, 92, 0.65)";
+  ctx.lineWidth = 1.2;
+
+  ctx.beginPath();
+  ctx.roundRect(20, HEIGHT - 75, WIDTH - 40, 55, 12);
+  ctx.fill();
+  ctx.stroke();
+
+  const report = getWeightReport();
+
+  const hudItems = [
+    { label: "LEVEL", value: String(game.level) },
+    { label: "SCORE", value: String(game.score) },
+    { label: "LEFT WEIGHT", value: String(report.leftWeight) },
+    { label: "RIGHT WEIGHT", value: String(report.rightWeight) },
+    { label: "STATUS", value: balanceSettings.indicator }
+  ];
+
+  const sectionWidth = (WIDTH - 70) / hudItems.length;
+
+  hudItems.forEach((item, index) => {
+    const x = 35 + sectionWidth * index + sectionWidth / 2;
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#b9c6dc";
+    ctx.font = "bold 10px Arial";
+    ctx.fillText(item.label, x, HEIGHT - 53);
+
+    ctx.fillStyle =
+      item.label === "STATUS" && balanceSettings.isBalanced
+        ? "#55d6be"
+        : "#f6d77a";
+
+    ctx.font = "bold 13px Arial";
+    ctx.fillText(item.value, x, HEIGHT - 32);
+  });
+
+  ctx.restore();
+}
+
+const previousHUDRender = render;
+
+render = function(...args) {
+  previousHUDRender(...args);
+  drawGameHUD();
+};
