@@ -2138,3 +2138,36 @@ render = function(...args) {
   previousVictoryRender(...args);
   drawVictoryScreen();
 };
+
+// PHASE 30 - GAME OVER SCREEN
+function drawGameOverScreen() {
+  if (game.state !== GameState.LOST) return;
+
+  ctx.save();
+
+  ctx.fillStyle = "rgba(5, 8, 18, 0.86)";
+  ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+  ctx.textAlign = "center";
+
+  ctx.fillStyle = "#ff8291";
+  ctx.font = "bold 40px Arial";
+  ctx.fillText("TIME'S UP!", WIDTH / 2, HEIGHT / 2 - 55);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 21px Arial";
+  ctx.fillText("FINAL SCORE: " + game.score, WIDTH / 2, HEIGHT / 2);
+
+  ctx.fillStyle = "#dce5f5";
+  ctx.font = "15px Arial";
+  ctx.fillText("Press R to try again", WIDTH / 2, HEIGHT / 2 + 48);
+
+  ctx.restore();
+}
+
+const previousGameOverRender = render;
+
+render = function(...args) {
+  previousGameOverRender(...args);
+  drawGameOverScreen();
+};
