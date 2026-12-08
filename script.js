@@ -99,6 +99,53 @@ const levelCompletion = {
   particles: [],
   completionCount: 0
 };
+const scoreSettings = {
+  placementPoints: 10,
+  exactTargetBonus: 50,
+  levelOneBonus: 100,
+  levelTwoBonus: 150,
+  awardedTargets: false
+};
+
+function awardPlacementPoints() {
+  if (game.state !== GameState.PLAYING) return;
+  game.score += scoreSettings.placementPoints;
+}
+
+function awardTargetBonus() {
+  if (game.level !== 2 || scoreSettings.awardedTargets) return;
+
+  const targets = detectDualTargets();
+
+  if (targets.bothMatched) {
+    game.score += scoreSettings.exactTargetBonus;
+    scoreSettings.awardedTargets = true;
+  }
+}
+
+function drawScoreDisplay() {
+  ctx.save();
+
+  ctx.fillStyle = "rgba(10, 18, 35, 0.94)";
+  ctx.strokeStyle = "#d6b45c";
+  ctx.lineWidth = 1.5;
+
+  ctx.beginPath();
+  ctx.roundRect(WIDTH - 155, 84, 135, 55, 10);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#f6d77a";
+  ctx.font = "bold 11px Arial";
+  ctx.fillText("SCORE", WIDTH - 87, 103);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 22px Arial";
+  ctx.fillText(String(game.score), WIDTH - 87, 127);
+
+  ctx.restore();
+}
 const levelTwo = {
   title: "PRECISION CHALLENGE",
   objective: "Prepare for two simultaneous balance targets",
@@ -112,6 +159,7 @@ const levelTwo = {
 
 function startLevelTwo() {
   levelTwo.unlocked = true;
+  scoreSettings.awardedTargets = false;
   levelTwo.completed = false;
 
   game.level = 2;
@@ -458,6 +506,7 @@ function removeFromCurrentPlatform(object) {
 }
 
 function placeObjectOnPlatform(objectId, platformId) {
+  const scoreBeforePlacement = game.score;
   const object = getObjectById(objectId);
   const platform = platforms.find(item => item.id === platformId);
 
@@ -1860,4 +1909,12 @@ const previousParticleRender = render;
 render = function(...args) {
   previousParticleRender(...args);
   drawVisualEffects();
+};
+
+const previousScoreRender = render;
+
+render = function(...args) {
+  previousScoreRender(...args);
+  awardTargetBonus();
+  drawScoreDisplay();
 };
