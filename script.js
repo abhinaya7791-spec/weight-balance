@@ -1225,8 +1225,8 @@ function drawGameTimer() {
 
   ctx.restore();
 }
-function updateGame(deltaTime)
-  updateGameTimer(deltaTime); {
+function updateGame(deltaTime) {
+  updateGameTimer(deltaTime);
   environment.time += deltaTime;
   updateCompletionParticles(deltaTime);
 
@@ -1781,3 +1781,83 @@ window.WeightBalance = Object.freeze({
   playPlacementSound,
   playBalanceSound
 });
+
+// PHASE 27 - PARTICLE EFFECTS SYSTEM
+const visualEffects = {
+  particles: [],
+  maxParticles: 180
+};
+
+function spawnParticles(x, y, count = 12) {
+  for (let i = 0; i < count; i++) {
+    if (visualEffects.particles.length >= visualEffects.maxParticles) {
+      visualEffects.particles.shift();
+    }
+
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 35 + Math.random() * 110;
+    const life = 0.5 + Math.random() * 0.8;
+
+    visualEffects.particles.push({
+      x,
+      y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      size: 2 + Math.random() * 4,
+      life,
+      maxLife: life
+    });
+  }
+}
+
+function updateVisualEffects(deltaTime) {
+  visualEffects.particles.forEach(particle => {
+    particle.x += particle.vx * deltaTime;
+    particle.y += particle.vy * deltaTime;
+    particle.vy += 35 * deltaTime;
+    particle.life -= deltaTime;
+  });
+
+  visualEffects.particles =
+    visualEffects.particles.filter(particle => particle.life > 0);
+}
+
+function drawVisualEffects() {
+  ctx.save();
+
+  visualEffects.particles.forEach(particle => {
+    const alpha = Math.max(0, particle.life / particle.maxLife);
+
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = "#f6d77a";
+    ctx.shadowColor = "#f6d77a";
+    ctx.shadowBlur = 12;
+
+    ctx.beginPath();
+    ctx.arc(
+      particle.x,
+      particle.y,
+      particle.size,
+      0,
+      Math.PI * 2
+    );
+    ctx.fill();
+  });
+
+  ctx.restore();
+}
+
+// Integrate particle updates and rendering.
+const previousParticleUpdate = updateGame;
+
+updateGame = function(deltaTime) {
+  previousParticleUpdate(deltaTime);
+  updateVisualEffects(deltaTime);
+};
+
+const previousParticleRender = render;
+
+render = function(...args) {
+  previousParticleRender(...args);
+  drawVisualEffects();
+};
