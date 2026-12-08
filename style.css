@@ -195,3 +195,94 @@ button.primary-button:focus-visible {
   }
 }
 '@ | Set-Content -Encoding UTF8 .\style.css
+
+/* =========================================
+   PHASE 31 - RESPONSIVE DESIGN
+========================================= */
+
+.game-container {
+  width: min(96%, 1100px);
+  margin-inline: auto;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+  touch-action: none;
+}
+
+.game-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+@media (max-width: 768px) {
+  .game-container {
+    width: 98%;
+    padding: 10px;
+  }
+
+  .game-header {
+    text-align: center;
+  }
+
+  .game-title {
+    font-size: clamp(24px, 6vw, 36px);
+  }
+
+  .game-subtitle {
+    font-size: 13px;
+  }
+
+  .game-panel {
+    padding: 10px;
+  }
+
+  .game-controls {
+    gap: 8px;
+  }
+
+  .game-controls button,
+  .primary-button {
+    min-height: 42px;
+    padding: 10px 14px;
+  }
+
+  .game-info {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .info-card {
+    min-width: 110px;
+  }
+}
+
+@media (max-width: 480px) {
+  .game-title {
+    font-size: 25px;
+  }
+
+  .game-subtitle {
+    font-size: 12px;
+  }
+
+  .game-controls button,
+  .primary-button {
+    font-size: 12px;
+    padding: 9px 11px;
+  }
+
+  .info-card {
+    min-width: 90px;
+    padding: 8px;
+  }
+
+  .info-value {
+    font-size: 17px;
+  }
+}
