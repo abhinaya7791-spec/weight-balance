@@ -1964,9 +1964,3 @@ function drawGameHUD() {
   ctx.restore();
 }
 
-const previousHUDRender = render;
-
-render = function(...args) {
-  previousHUDRender(...args);
-  drawGameHUD();
-};
