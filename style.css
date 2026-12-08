@@ -286,3 +286,33 @@ canvas {
     font-size: 17px;
   }
 }
+
+/* =========================================
+   PHASE 32 - ACCESSIBILITY
+========================================= */
+
+:focus-visible {
+  outline: 3px solid #f6d77a;
+  outline-offset: 4px;
+}
+
+button,
+.primary-button {
+  cursor: pointer;
+}
+
+button:focus-visible,
+.primary-button:focus-visible {
+  box-shadow: 0 0 0 4px rgba(246, 215, 122, 0.25);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
