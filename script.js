@@ -1290,12 +1290,6 @@ function updateGame(deltaTime) {
 
   if (game.state === GameState.PLAYING) {
     game.elapsed += deltaTime;
-    game.timeRemaining -= deltaTime;
-
-    if (game.timeRemaining <= 0) {
-      game.timeRemaining = 0;
-      game.state = GameState.LOST;
-    }
   }
 
   calculateAllWeights();
@@ -1386,11 +1380,7 @@ function findPlatformAt(x, y) {
 }
 
 canvas.addEventListener("pointerdown", event => {
-  if (
-    game.state === GameState.PAUSED ||
-    game.state === GameState.WON ||
-    game.state === GameState.LOST
-  ) return;
+  if (game.state !== GameState.PLAYING) return;
 
   const point = getCanvasPointer(event);
   const object = findObjectAt(point.x, point.y);
@@ -1485,6 +1475,11 @@ canvas.addEventListener("pointercancel", finishPointerInteraction);
 function startGame() {
   if (game.state === GameState.WON || game.state === GameState.LOST) {
     setupLevelOne();
+    levelCompletion.completed = false;
+    levelCompletion.finalScore = 0;
+    levelCompletion.timeBonus = 0;
+    levelCompletion.particles = [];
+    levelTwo.completed = false;
   }
 
   game.state = GameState.PLAYING;
@@ -1509,6 +1504,10 @@ function restartGame() {
   levelCompletion.finalScore = 0;
   levelCompletion.timeBonus = 0;
   levelCompletion.particles = [];
+  levelTwo.completed = false;
+  scoreSettings.awardedTargets = false;
+  balanceSettings.indicator = "UNBALANCED";
+  balanceSettings.isBalanced = false;
 
   game.state = GameState.MENU;
 }
@@ -2209,4 +2208,46 @@ const previousOptimizedParticleUpdate = updateGame;
 updateGame = function(deltaTime) {
   previousOptimizedParticleUpdate(deltaTime);
   optimizeParticleCollections();
+};
+
+
+// HTML control wiring for the visible game buttons.
+const startButton = document.getElementById("start-button");
+const pauseButton = document.getElementById("pause-button");
+const restartButton = document.getElementById("restart-button");
+const levelTwoButton = document.getElementById("level-two-button");
+const soundButton = document.getElementById("sound-button");
+
+if (startButton) startButton.addEventListener("click", startGame);
+if (pauseButton) pauseButton.addEventListener("click", () => {
+  if (game.state === GameState.PLAYING) pauseGame();
+  else if (game.state === GameState.PAUSED) resumeGame();
+});
+if (restartButton) restartButton.addEventListener("click", restartGame);
+if (levelTwoButton) levelTwoButton.addEventListener("click", () => {
+  if (game.state === GameState.WON && game.level === 1) startLevelTwo();
+});
+if (soundButton) soundButton.addEventListener("click", () => {
+  const enabled = toggleGameSound();
+  soundButton.textContent = enabled ? "Sound: On" : "Sound: Off";
+});
+
+function syncControlButtons() {
+  if (startButton) {
+    startButton.disabled = game.state === GameState.PLAYING || game.state === GameState.PAUSED;
+    startButton.textContent = game.state === GameState.MENU ? "Start Game" : "Play Again";
+  }
+  if (pauseButton) {
+    pauseButton.disabled = game.state !== GameState.PLAYING && game.state !== GameState.PAUSED;
+    pauseButton.textContent = game.state === GameState.PAUSED ? "Resume" : "Pause";
+  }
+  if (levelTwoButton) {
+    levelTwoButton.disabled = !(game.state === GameState.WON && game.level === 1);
+  }
+}
+
+const previousControlSyncUpdate = updateGame;
+updateGame = function(deltaTime) {
+  previousControlSyncUpdate(deltaTime);
+  syncControlButtons();
 };
