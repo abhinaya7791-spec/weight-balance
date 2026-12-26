@@ -1,0 +1,471 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#080f1d">
+    <meta name="description" content="G0013 Weight Balance - A five-level physics puzzle adventure.">
+    <title>G0013 — Weight Balance</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="app-shell">
+
+    <header class="topbar">
+        <a class="brand" href="#" id="brand-home">
+            <span class="brand-icon">⚖</span>
+            <span>WEIGHT<span class="brand-highlight"> BALANCE</span></span>
+        </a>
+
+        <div class="topbar-right">
+            <span class="status-dot"></span>
+            <span class="status-text">PUZZLE SYSTEM ONLINE</span>
+        </div>
+    </header>
+
+    <main class="main-content">
+
+        <!-- HOME SCREEN -->
+        <section class="screen active" id="home-screen">
+
+            <div class="hero-section">
+                <div class="hero-content">
+                    <span class="eyebrow">G0013 • PHYSICS PUZZLE ADVENTURE</span>
+
+                    <h1>MASTER THE<br><span>PERFECT BALANCE.</span></h1>
+
+                    <p>
+                        Every object has a weight. Every move matters.
+                        Use your logic to restore equilibrium across five challenging stages.
+                    </p>
+
+                    <div class="hero-buttons">
+                        <button class="main-button" id="home-play-button">
+                            PLAY NOW <span>→</span>
+                        </button>
+
+                        <button class="secondary-button" id="home-guide-button">
+                            HOW TO PLAY
+                        </button>
+                    </div>
+
+                    <div class="hero-stats">
+                        <div>
+                            <strong>05</strong>
+                            <span>LEVELS</span>
+                        </div>
+                        <div>
+                            <strong>03</strong>
+                            <span>DIFFICULTIES</span>
+                        </div>
+                        <div>
+                            <strong>∞</strong>
+                            <span>STRATEGIES</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="hero-visual">
+                    <div class="visual-orbit orbit-one"></div>
+                    <div class="visual-orbit orbit-two"></div>
+                    <div class="balance-symbol">⚖</div>
+                    <div class="floating-weight weight-one">1 KG</div>
+                    <div class="floating-weight weight-two">3 KG</div>
+                    <div class="floating-weight weight-three">5 KG</div>
+                </div>
+            </div>
+
+            <div class="home-feature-grid">
+                <article class="home-feature">
+                    <span>01</span>
+                    <h3>THINK</h3>
+                    <p>Understand the weight distribution.</p>
+                </article>
+
+                <article class="home-feature">
+                    <span>02</span>
+                    <h3>MOVE</h3>
+                    <p>Place objects on the correct platforms.</p>
+                </article>
+
+                <article class="home-feature">
+                    <span>03</span>
+                    <h3>BALANCE</h3>
+                    <p>Achieve equilibrium and unlock new stages.</p>
+                </article>
+            </div>
+
+        </section>
+
+
+        <!-- LEVEL SELECTION SCREEN -->
+        <section class="screen" id="levels-screen">
+
+            <div class="section-heading">
+                <span class="eyebrow">YOUR PUZZLE JOURNEY</span>
+                <h1>SELECT YOUR <span>LEVEL</span></h1>
+                <p>Complete each challenge to unlock the next stage.</p>
+            </div>
+
+            <div class="level-progress">
+                <div>
+                    <span>MISSION PROGRESS</span>
+                    <strong id="level-progress-text">0 / 5 COMPLETED</strong>
+                </div>
+
+                <div class="progress-track">
+                    <div class="progress-fill" id="level-progress-fill"></div>
+                </div>
+            </div>
+
+            <div class="level-grid">
+
+                <article class="level-card unlocked" data-level="1">
+                    <div class="level-card-top">
+                        <span class="level-number">01</span>
+                        <span class="level-status" id="level-status-1">UNLOCKED</span>
+                    </div>
+                    <div class="level-icon">⚖</div>
+                    <h2>First Balance</h2>
+                    <span class="difficulty easy">EASY</span>
+                    <p>Learn the fundamentals of weight distribution.</p>
+                    <button class="level-button" data-level="1">PLAY LEVEL 01 →</button>
+                </article>
+
+                <article class="level-card locked" data-level="2">
+                    <div class="level-card-top">
+                        <span class="level-number">02</span>
+                        <span class="level-status" id="level-status-2">LOCKED</span>
+                    </div>
+                    <div class="level-icon">⚖</div>
+                    <h2>Dual Balance</h2>
+                    <span class="difficulty easy">EASY</span>
+                    <p>Manage two target platforms at the same time.</p>
+                    <button class="level-button" data-level="2" disabled>🔒 LOCKED</button>
+                </article>
+
+                <article class="level-card locked" data-level="3">
+                    <div class="level-card-top">
+                        <span class="level-number">03</span>
+                        <span class="level-status" id="level-status-3">LOCKED</span>
+                    </div>
+                    <div class="level-icon">⚙</div>
+                    <h2>Moving Weights</h2>
+                    <span class="difficulty medium">MEDIUM</span>
+                    <p>Handle changing weight conditions and obstacles.</p>
+                    <button class="level-button" data-level="3" disabled>🔒 LOCKED</button>
+                </article>
+
+                <article class="level-card locked" data-level="4">
+                    <div class="level-card-top">
+                        <span class="level-number">04</span>
+                        <span class="level-status" id="level-status-4">LOCKED</span>
+                    </div>
+                    <div class="level-icon">⏱</div>
+                    <h2>Precision Challenge</h2>
+                    <span class="difficulty medium">MEDIUM</span>
+                    <p>Balance multiple targets under time pressure.</p>
+                    <button class="level-button" data-level="4" disabled>🔒 LOCKED</button>
+                </article>
+
+                <article class="level-card locked" data-level="5">
+                    <div class="level-card-top">
+                        <span class="level-number">05</span>
+                        <span class="level-status" id="level-status-5">LOCKED</span>
+                    </div>
+                    <div class="level-icon">👑</div>
+                    <h2>Master Equilibrium</h2>
+                    <span class="difficulty hard">HARD</span>
+                    <p>The ultimate test of balance and strategy.</p>
+                    <button class="level-button" data-level="5" disabled>🔒 LOCKED</button>
+                </article>
+
+            </div>
+
+            <button class="back-button" id="levels-home-button">← BACK TO HOME</button>
+
+        </section>
+
+
+        <!-- HOW TO PLAY SCREEN -->
+        <section class="screen" id="guide-screen">
+
+            <div class="section-heading">
+                <span class="eyebrow">LEARN THE MECHANICS</span>
+                <h1>HOW TO <span>PLAY</span></h1>
+                <p>Understand the controls before entering the Balance Chamber.</p>
+            </div>
+
+            <div class="guide-grid">
+
+                <article class="guide-card">
+                    <span class="guide-icon">🖱</span>
+                    <h3>DRAG OBJECTS</h3>
+                    <p>Click and drag the weight objects from the tray.</p>
+                </article>
+
+                <article class="guide-card">
+                    <span class="guide-icon">⚖</span>
+                    <h3>PLACE ON PLATFORMS</h3>
+                    <p>Move objects onto the balance platforms.</p>
+                </article>
+
+                <article class="guide-card">
+                    <span class="guide-icon">🎯</span>
+                    <h3>MATCH THE TARGET</h3>
+                    <p>Distribute the weights to satisfy the level target.</p>
+                </article>
+
+                <article class="guide-card">
+                    <span class="guide-icon">🏆</span>
+                    <h3>COMPLETE THE LEVEL</h3>
+                    <p>Maintain the required balance to complete the challenge.</p>
+                </article>
+
+            </div>
+
+            <div class="guide-note">
+                <strong>TIP</strong>
+                <p>Observe the weight values before moving objects. Plan your moves carefully.</p>
+            </div>
+
+            <button class="back-button" id="guide-home-button">← BACK TO HOME</button>
+
+        </section>
+
+
+        <!-- SETTINGS SCREEN -->
+        <section class="screen" id="settings-screen">
+
+            <div class="section-heading">
+                <span class="eyebrow">CUSTOMIZE YOUR EXPERIENCE</span>
+                <h1>GAME <span>SETTINGS</span></h1>
+                <p>Adjust your game preferences.</p>
+            </div>
+
+            <div class="settings-panel">
+
+                <div class="setting-row">
+                    <div>
+                        <h3>GAME SOUND</h3>
+                        <p>Enable or disable gameplay sound effects.</p>
+                    </div>
+                    <button class="setting-toggle active" id="settings-sound-button">
+                        ON
+                    </button>
+                </div>
+
+                <div class="setting-row">
+                    <div>
+                        <h3>RESET PROGRESS</h3>
+                        <p>Restart your level progression from the beginning.</p>
+                    </div>
+                    <button class="secondary-button" id="reset-progress-button">
+                        RESET
+                    </button>
+                </div>
+
+            </div>
+
+            <button class="back-button" id="settings-home-button">← BACK TO HOME</button>
+
+        </section>
+
+
+        <!-- GAME SCREEN -->
+        <section class="screen" id="game-screen">
+
+            <div class="game-heading">
+                <div>
+                    <span class="eyebrow">G0013 • BALANCE CHAMBER</span>
+                    <h1 id="current-level-title">LEVEL 01</h1>
+                </div>
+
+                <button class="back-button" id="game-levels-button">
+                    ← LEVELS
+                </button>
+            </div>
+
+            <div class="game-panel">
+
+                <div class="panel-header">
+                    <div>
+                        <span class="level-label">ACTIVE CHALLENGE</span>
+                        <h2>Weight Balance System</h2>
+                    </div>
+                    <span class="level-badge" id="game-level-badge">LEVEL 01</span>
+                </div>
+
+                <div class="canvas-wrapper">
+                    <canvas
+                        id="gameCanvas"
+                        width="1000"
+                        height="560"
+                        role="img"
+                        aria-label="Weight Balance puzzle game">
+                        Canvas is not supported by your browser.
+                    </canvas>
+
+                    <div id="loading-screen">PREPARING YOUR PUZZLE...</div>
+                </div>
+
+                <div class="game-controls">
+                    <button type="button" id="start-button" class="control-button primary">
+                        Start Game
+                    </button>
+
+                    <button type="button" id="pause-button" class="control-button" disabled>
+                        Pause
+                    </button>
+
+                    <button type="button" id="restart-button" class="control-button">
+                        Restart
+                    </button>
+
+                    <button type="button" id="level-two-button" class="control-button" disabled>
+                        Level 2
+                    </button>
+
+                    <button type="button" id="sound-button" class="control-button">
+                        Sound: On
+                    </button>
+                </div>
+
+                <div class="game-footer">
+                    <span>OBJECTIVE: ACHIEVE PERFECT EQUILIBRIUM</span>
+                    <span>G0013 · WEIGHT BALANCE</span>
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <footer class="site-footer">
+        <span>G0013 WEIGHT BALANCE</span>
+        <span>FIVE STAGES • ONE PERFECT BALANCE</span>
+    </footer>
+
+</div>
+
+
+<script src="script.js"></script>
+
+<script>
+"use strict";
+
+const screens = [
+    "home-screen",
+    "levels-screen",
+    "guide-screen",
+    "settings-screen",
+    "game-screen"
+];
+
+function showScreen(screenId) {
+    screens.forEach(id => {
+        document.getElementById(id).classList.toggle("active", id === screenId);
+    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+document.getElementById("home-play-button").addEventListener("click", () => {
+    showScreen("levels-screen");
+});
+
+document.getElementById("home-guide-button").addEventListener("click", () => {
+    showScreen("guide-screen");
+});
+
+document.getElementById("brand-home").addEventListener("click", event => {
+    event.preventDefault();
+    showScreen("home-screen");
+});
+
+document.getElementById("levels-home-button").addEventListener("click", () => {
+    showScreen("home-screen");
+});
+
+document.getElementById("guide-home-button").addEventListener("click", () => {
+    showScreen("home-screen");
+});
+
+document.getElementById("settings-home-button").addEventListener("click", () => {
+    showScreen("home-screen");
+});
+
+document.getElementById("game-levels-button").addEventListener("click", () => {
+    showScreen("levels-screen");
+});
+
+document.getElementById("settings-sound-button").addEventListener("click", () => {
+    const enabled = window.WeightBalance?.toggleSound?.();
+    if (typeof enabled === "boolean") {
+        document.getElementById("settings-sound-button").textContent = enabled ? "ON" : "OFF";
+        document.getElementById("settings-sound-button").classList.toggle("active", enabled);
+        document.getElementById("sound-button").textContent = enabled ? "Sound: On" : "Sound: Off";
+    }
+});
+
+document.getElementById("sound-button").addEventListener("click", () => {
+    setTimeout(() => {
+        const enabled = document.getElementById("sound-button").textContent.includes("On");
+        document.getElementById("settings-sound-button").textContent = enabled ? "ON" : "OFF";
+        document.getElementById("settings-sound-button").classList.toggle("active", enabled);
+    }, 0);
+});
+
+document.getElementById("reset-progress-button").addEventListener("click", () => {
+    const confirmed = confirm("Reset all level progress?");
+    if (!confirmed) return;
+
+    localStorage.removeItem("weightBalanceProgress");
+
+    document.querySelectorAll(".level-card").forEach((card, index) => {
+        const button = card.querySelector(".level-button");
+        const status = document.getElementById(`level-status-${index + 1}`);
+
+        card.classList.toggle("unlocked", index === 0);
+        card.classList.toggle("locked", index !== 0);
+        status.textContent = index === 0 ? "UNLOCKED" : "LOCKED";
+        button.disabled = index !== 0;
+        button.textContent = index === 0 ? "PLAY LEVEL 01 →" : "🔒 LOCKED";
+    });
+
+    document.getElementById("level-progress-text").textContent = "0 / 5 COMPLETED";
+    document.getElementById("level-progress-fill").style.width = "0%";
+    showScreen("levels-screen");
+});
+
+/*
+  Level selection bridge:
+  The five-level gameplay engine will connect to this event.
+  No fake level unlocks are performed here.
+*/
+document.querySelectorAll(".level-button").forEach(button => {
+    button.addEventListener("click", () => {
+        if (button.disabled) return;
+
+        const level = Number(button.dataset.level);
+
+        window.dispatchEvent(new CustomEvent("weightbalance:selectlevel", {
+            detail: { level }
+        }));
+
+        if (level === 1) {
+            showScreen("game-screen");
+            window.WeightBalance?.start?.();
+        } else if (level === 2 && typeof window.WeightBalance?.startLevelTwo === "function") {
+            showScreen("game-screen");
+            window.WeightBalance.startLevelTwo();
+        }
+    });
+});
+</script>
+
+</body>
+</html>
